@@ -13,16 +13,14 @@
 // exception below), or a real public HTTPS URL (works anywhere, including
 // mobile data — recommended).
 //
-// Currently set to a live ngrok HTTPS tunnel onto the local dev backend,
-// so both Simulator and a physical device can reach it right now. This
-// tunnel URL is EPHEMERAL — it changes every time `ngrok http 8787` is
-// restarted, and stops working the moment that process or this Mac stops.
-// For a stable, permanent URL, deploy backend/ to Fly.io/Render/Railway
-// (see LAUNCH_GUIDE.md §4) and replace this value with that HTTPS URL.
+// Deployed permanently to Render (see PROGRESS.md, "Deploy the backend to
+// Render") — this URL doesn't depend on any local machine, tunnel, or
+// process staying alive. Render's free tier spins down after ~15 minutes
+// idle; the first request after idle can take 30-50s to cold-start.
 //
 // xcconfig files treat "//" as a comment delimiter, so a literal "//" in a
 // URL must be broken up with empty build-setting references ($()).
-API_BASE_URL = https:$()/$()/abf8-2a02-a312-41f6-ea80-1c57-214a-927b-1e13.ngrok-free.app
+API_BASE_URL = https:$()/$()/notice-4vk8.onrender.com
 
 // Bundle identifier placeholder. Replace com.headsup.notice with your own
 // reverse-DNS identifier and set your own Apple Developer Team in Xcode's
