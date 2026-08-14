@@ -48,13 +48,19 @@ export async function handleDiscover(
     };
   }
 
+  // Fetch once at the wide radius — covers both the tight "worth
+  // interrupting you" search below and the areaFact fallback if that tight
+  // search comes up empty, so the empty-state path never pays for two
+  // sequential network round trips to the same source (it used to: a tight
+  // fetch that came back empty, then a second wide fetch just for the
+  // areaFact — a real, measured latency bug, not just a theoretical one).
   const rawCandidates: Candidate[] = [];
   for (const source of deps.candidateSources) {
     try {
       const found = await source.fetchNearby({
         latitude: origin.latitude,
         longitude: origin.longitude,
-        radiusMeters: deps.config.searchRadiusMeters,
+        radiusMeters: WIDE_AREA_FACT_RADIUS_METERS,
       });
       rawCandidates.push(...found);
     } catch {
@@ -63,10 +69,16 @@ export async function handleDiscover(
     }
   }
 
-  const normalized = normalizeAndFilter(rawCandidates);
-  const withGeometry = attachGeometry(normalized, origin);
+  const withGeometry = attachGeometry(normalizeAndFilter(rawCandidates), origin);
 
-  const ranked = rankCandidates(withGeometry, {
+  // The "worth interrupting you" set is a hard cutoff at the real
+  // interruption radius, taken from the same already-fetched wide set —
+  // never widened, so the interruption bar itself is unchanged.
+  const withinInterruptionRadius = withGeometry.filter(
+    (candidate) => candidate.distanceMeters <= deps.config.searchRadiusMeters,
+  );
+
+  const ranked = rankCandidates(withinInterruptionRadius, {
     interests: request.interests,
     excludedIds: excluded,
     maxRadiusMeters: deps.config.searchRadiusMeters,
@@ -74,14 +86,14 @@ export async function handleDiscover(
   });
 
   if (ranked.length === 0) {
-    // The tight interruption-worthy radius found nothing, but that doesn't
-    // mean there's nothing sourced *anywhere* nearby to mention — search
-    // much wider purely to find something for the areaFact aside, since an
-    // honest "nothing" and "we didn't even look further" read very
-    // differently to the user.
-    const wideFallback = await fetchWideAreaFactCandidate(origin, deps);
+    // Nothing worth interrupting for, but that doesn't mean there's nothing
+    // sourced *anywhere* nearby to mention — reuse the wide fetch above
+    // (no extra network call) to find the single nearest thing for the
+    // areaFact aside, since an honest "nothing" and "we didn't even look
+    // further" read very differently to the user.
+    const nearest = nearestCandidate(withGeometry);
     return {
-      response: noneResponse(wideFallback),
+      response: noneResponse(nearest),
       candidateCount: 0,
       cacheHit: false,
     };
@@ -203,34 +215,12 @@ function noneResponse(fallback?: ScoredCandidate): DiscoverResponse {
 
 const WIDE_AREA_FACT_RADIUS_METERS = 5000;
 
-/**
- * A separate, much wider search used only to find *something* sourced to
- * mention in the empty state's `areaFact` when the normal interruption
- * radius came up completely empty. Best-effort: any source failure or an
- * empty result just means no areaFact, never a failed request.
- */
-async function fetchWideAreaFactCandidate(
-  origin: { latitude: number; longitude: number },
-  deps: DiscoverServiceDeps,
-): Promise<ScoredCandidate | undefined> {
-  const rawCandidates: Candidate[] = [];
-  for (const source of deps.candidateSources) {
-    try {
-      const found = await source.fetchNearby({
-        latitude: origin.latitude,
-        longitude: origin.longitude,
-        radiusMeters: WIDE_AREA_FACT_RADIUS_METERS,
-      });
-      rawCandidates.push(...found);
-    } catch {
-      // best-effort, see doc comment above
-    }
-  }
-
-  const withGeometry = attachGeometry(normalizeAndFilter(rawCandidates), origin);
-  if (withGeometry.length === 0) return undefined;
-
-  const nearest = withGeometry.reduce((closest, candidate) =>
+/** Nearest candidate in an already-fetched set, for the areaFact fallback. */
+function nearestCandidate(
+  candidates: Array<Candidate & { distanceMeters: number; bearingDegrees: number }>,
+): ScoredCandidate | undefined {
+  if (candidates.length === 0) return undefined;
+  const nearest = candidates.reduce((closest, candidate) =>
     candidate.distanceMeters < closest.distanceMeters ? candidate : closest,
   );
   return { ...nearest, score: 0 };

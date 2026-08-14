@@ -35,8 +35,12 @@ function sourceWith(candidates: Candidate[]): CandidateSource {
 const goodCandidate: Candidate = {
   id: "wp-42",
   name: "Żuraw",
-  latitude: 54.3508,
-  longitude: 18.6576,
+  // ~64m from `request`'s coordinates — well within `searchRadiusMeters`
+  // (350m). Deliberately close: `handleDiscover` now enforces that radius
+  // as a hard in-process cutoff (not just via the candidate source's own
+  // radius param), so fixtures meant to be "found" must actually be near.
+  latitude: 54.3492,
+  longitude: 18.6536,
   category: "architecture",
   evidence:
     "The Gdańsk Crane is one of the largest surviving medieval port cranes in Europe, once used to lift cargo and masts.",
