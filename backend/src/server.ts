@@ -105,9 +105,15 @@ export function createApp() {
 if (process.env.NODE_ENV !== "test" && import.meta.url === `file://${process.argv[1]}`) {
   const config = loadConfig();
   const app = createApp();
-  serve({ fetch: app.fetch, port: config.port }, (info) => {
+  // Explicit 0.0.0.0: @hono/node-server's default bind can land on an
+  // interface a host's reverse proxy doesn't route to (seen on Render:
+  // the app itself was healthy and even processed one request internally,
+  // but the edge reported "no-server" for every external request
+  // afterwards). Binding all interfaces explicitly is what most Node PaaS
+  // hosts (Render, Railway, Fly) expect.
+  serve({ fetch: app.fetch, port: config.port, hostname: "0.0.0.0" }, (info) => {
     // eslint-disable-next-line no-console
-    console.log(`Notice backend listening on http://localhost:${info.port}`);
+    console.log(`Notice backend listening on http://0.0.0.0:${info.port}`);
     if (!config.openAiApiKey) {
       // eslint-disable-next-line no-console
       console.log("OPENAI_API_KEY not set — running in mock ranking mode.");
