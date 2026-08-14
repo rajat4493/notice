@@ -1,0 +1,16 @@
+// Release configuration for Notice.
+//
+// Currently set to the same live ngrok HTTPS tunnel as Debug (see
+// Debug.xcconfig for why) so a Release/device build works right now too.
+// This tunnel URL is EPHEMERAL — replace it with a permanent HTTPS URL
+// once backend/ is deployed to Fly.io/Render/Railway/a VPS (see
+// LAUNCH_GUIDE.md §4). Never point Release at localhost or a LAN IP.
+//
+// xcconfig files treat "//" as a comment delimiter, so a literal "//" in a
+// URL must be broken up with empty build-setting references ($()).
+API_BASE_URL = https:$()/$()/abf8-2a02-a312-41f6-ea80-1c57-214a-927b-1e13.ngrok-free.app
+
+// Bundle identifier placeholder. Replace com.headsup.notice with your own
+// reverse-DNS identifier and set your own Apple Developer Team in Xcode's
+// Signing & Capabilities tab before building to a device.
+PRODUCT_BUNDLE_IDENTIFIER = com.headsup.notice

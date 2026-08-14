@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git reset *)",
+      "Bash(git add *)",
+      "Bash(xargs -I{} sh -c 'grep -lE \"sk-[A-Za-z0-9]{15,}\" \"{}\" 2>/dev/null')"
+    ]
+  }
+}

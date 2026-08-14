@@ -1,0 +1,133 @@
+import SwiftUI
+import UIKit
+
+/// Settings: editable interests, a short privacy summary (full technical
+/// disclosure tucked behind a disclosure group), a link to system location
+/// settings, and the app version. Uses the app's own warm canvas rather
+/// than the system's default grouped-list grey.
+struct SettingsView: View {
+    @Environment(AppEnvironment.self) private var environment
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedInterests: Set<Interest> = []
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Interest.allCases) { interest in
+                        Toggle(isOn: bindingFor(interest)) {
+                            Label(interest.title, systemImage: interest.symbolName)
+                        }
+                        .tint(Color.accent)
+                    }
+                } header: {
+                    Text("Interests")
+                } footer: {
+                    Text("Choose what's worth interrupting your walk for.")
+                }
+                .listRowBackground(Color.surface)
+
+                Section {
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            UIApplication.shared.open(url)
+                        }
+                    } label: {
+                        Label("Open Location Settings", systemImage: "location")
+                    }
+                } header: {
+                    Text("Location")
+                }
+                .listRowBackground(Color.surface)
+
+                Section {
+                    VStack(alignment: .leading, spacing: NoticeSpacing.sm) {
+                        Text("Location is used only during an active Notice walk.")
+                            .font(NoticeFont.bodySecondary())
+                            .foregroundStyle(Color.inkPrimary)
+
+                        DisclosureGroup("How your data is handled") {
+                            VStack(alignment: .leading, spacing: NoticeSpacing.sm) {
+                                privacyLine("Your rounded coordinates, only while you're actively noticing.")
+                                privacyLine("The interests you've chosen.")
+                                privacyLine("IDs of discoveries you've recently seen, so we don't repeat them.")
+                                privacyLine("A random installation ID, unrelated to your identity, used only to prevent abuse.")
+                                Text("Notice never sends your name, Apple ID, precise movement history, or any account information.")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Color.inkSecondary)
+                                    .padding(.top, NoticeSpacing.xxs)
+                            }
+                            .padding(.top, NoticeSpacing.xs)
+                        }
+                        .tint(Color.accent)
+                        .font(NoticeFont.bodySecondary())
+                        .foregroundStyle(Color.inkPrimary)
+                    }
+                    .padding(.vertical, NoticeSpacing.xxs)
+                } header: {
+                    Text("Privacy")
+                }
+                .listRowBackground(Color.surface)
+
+                Section {
+                    HStack {
+                        Text("Version")
+                        Spacer()
+                        Text(appVersion)
+                            .foregroundStyle(Color.inkSecondary)
+                    }
+                }
+                .listRowBackground(Color.surface)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas.ignoresSafeArea())
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .onAppear {
+                selectedInterests = environment.selectedInterests
+            }
+        }
+    }
+
+    private func bindingFor(_ interest: Interest) -> Binding<Bool> {
+        Binding(
+            get: { selectedInterests.contains(interest) },
+            set: { isOn in
+                if isOn {
+                    selectedInterests.insert(interest)
+                } else {
+                    selectedInterests.remove(interest)
+                }
+                environment.updateInterests(selectedInterests)
+            }
+        )
+    }
+
+    private func privacyLine(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: NoticeSpacing.xs) {
+            Image(systemName: "circle.fill")
+                .font(.system(size: 4))
+                .foregroundStyle(Color.inkSecondary)
+                .padding(.top, 6)
+            Text(text)
+                .font(.system(size: 14))
+                .foregroundStyle(Color.inkSecondary)
+        }
+    }
+
+    private var appVersion: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        return "\(version) (\(build))"
+    }
+}
+
+#Preview {
+    SettingsView()
+        .environment(AppEnvironment.preview())
+}

@@ -1,0 +1,24 @@
+.DS_Store
+node_modules/
+dist/
+*.log
+
+# Backend
+backend/.env
+backend/coverage/
+
+# Editor swap/backup files — can contain a raw in-progress copy of .env
+*.swp
+*.swo
+*~
+
+# Xcode
+ios/build/
+ios/DerivedData/
+ios/*.xcodeproj/xcuserdata/
+ios/*.xcworkspace/xcuserdata/
+ios/.swiftpm/
+*.xcuserstate
+xcuserdata/
+
+# Screenshots working dir (kept selectively under docs/screenshots)

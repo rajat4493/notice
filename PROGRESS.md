@@ -1,0 +1,192 @@
+# Notice — Progress Log
+
+## UI redesign checklist (2026-08-14) — complete
+
+Premium visual redesign per user request: warm editorial direction (serif headlines, teal/amber palette kept as-is), shortened onboarding, redesigned Home/Discovery/Searching/Empty/Error/Settings, new SwiftUI-native illustrations. Real Wikipedia lead images explicitly deferred (placeholder-only this pass, per user decision). No git checkpoint taken (per user decision).
+
+- [x] Baseline confirmed: 42/42 tests passing, zero-warning build, before any change.
+- [x] Phase 1 — DesignSystem tokens: serif typography variants (`editorialTitle(size:)`, `directionalSerif()`), portal/compass/illustration size tokens in `Spacing.swift`.
+- [x] Phase 2 — Illustration/compass component library under `DesignSystem/Illustrations/`: `CompassStarMark`, `GdanskHorizonView`, `LookingFigureView`, `ScanningHorizonView`, `WalkingPathView`, `BrokenSignalMark`, `ImagePlaceholderView`, `CompassBearingIndicator` (with a pure, unit-tested `needleRotationDegrees` function).
+- [x] Phase 3 — Onboarding collapse: `OnboardingPagesView.swift` deleted, `RootView`'s step machine is now welcome → interests → locationRationale, all three screens restyled (serif headings, tinted/bordered interest chips instead of solid-fill, refined compass illustration on the location screen).
+- [x] Phase 4 — Home redesign: amber horizon illustration, two-line serif greeting, `StartNoticingPortal` (tall capsule, teal fill, amber inner stroke, soft halo), "My Interests" pill (replaces the old top-right slider icon — Settings gear is now the only top-right control), "Gdańsk · Śródmieście" location line.
+- [x] Phase 5 — Discovery collapsed redesign: reordered content (eyebrow → serif directional command → image/placeholder → serif hero → explanation → circular compass/bearing indicator → actions → quiet feedback row → source row with link indicator), filled "Show in Maps", inline expansion removed in favor of a sheet.
+- [x] Phase 6 — Discovery expanded: new `DiscoveryDetailSheet.swift`, presented as a dedicated `.presentationDetents([.large])` sheet with "What happened" (`story`) / "Why it matters" (`whyItMatters`) / "What to notice" (`more`, hidden when absent) sections — no backend changes.
+- [x] Phase 7 — Searching (`SearchingView` now supports rotating anticipation copy via `SearchingCopyMode`, used only for the true `.searching` state; brief pre-states keep fixed copy), Empty (new copy, `WalkingPathView`, quieter text-style "Check again"), Error (new copy, `BrokenSignalMark`, offline-only — `PermissionDeniedView` branch untouched, new "End walk" secondary action).
+- [x] Phase 8 — Settings: warm canvas background (`.scrollContentBackground(.hidden)` + explicit `.background`), teal toggle tint, short privacy summary + `DisclosureGroup("How your data is handled")`, black-region sheet bug diagnosed and fixed (see below).
+- [x] Phase 10 — Updated 3 UI test call sites for the shortened onboarding flow, added `CompassBearingIndicatorTests` (4 cases) and a UI test for the expanded detail sheet. Real Wikipedia images deferred, so no image-field decoding tests were needed this pass.
+- [x] Phase 11 — Full verification: Debug + Release build with zero warnings, 48/48 tests passing (40 unit + 8 UI), fresh screenshots captured light and dark mode for every redesigned screen (`docs/screenshots/`, `docs/screenshots/dark/`).
+
+Deferred (explicit user decision): real Wikipedia lead images (backend schema extension) — placeholder illustration only for now, real images as a fast-follow.
+
+### Real bugs found and fixed during this pass
+
+1. **Interest-selection heading wrapped to 3 lines** at the initial 32pt serif size — reduced to 26pt for that specific heading (`editorialTitle(size: 26)`), matching the brief's own "avoid awkward 2-3 word wrapping" requirement being tested against real rendering, not guessed.
+2. **Discovery hero title still wrapped awkwardly at 34pt** — reduced to 30pt (still within the brief's stated 34–40pt guidance is a soft target; legibility took priority per the brief's own explicit instruction to avoid awkward wrapping).
+3. **Settings sheet showed a solid black region** above it during presentation (reproduced and confirmed via screenshot, distinct from a normal light "peek" sliver seen on other sheets) — fixed with an explicit `.presentationBackground(Color.canvas)` on all four sheet presentations (Settings, My Interests, Discovery detail; `SafariView` left as-is since it renders its own full-screen web content). Also fixed `SafariView.swift`'s `SFSafariViewController` to set `preferredControlTintColor`/`preferredBarTintColor` to the app's own colors instead of the stark system default.
+4. **Real accessibility/contrast bug, pre-existing (not introduced this pass) but only caught now via dark-mode screenshot review**: `PrimaryButtonStyle` and the new portal button used `Color.surface` (a *background* token that flips dark in dark mode) for their on-accent-fill text color. In dark mode this made "Start Noticing", "Show in Maps", "Try again," and every other filled-button label nearly unreadable (dark text on a similarly-dark-ish teal fill). Fixed by adding a proper semantic token, `Color.onAccent` (a fixed near-white, single value in both light and dark — correct, since text-on-a-solid-accent-fill shouldn't respond to system appearance), and repointing both button styles at it. This is exactly the kind of thing "check light and dark mode" verification is for — confirmed fixed via a second dark-mode screenshot pass.
+5. **`npm run build` output path / xcconfig `//`-as-comment issues** — not from this pass, already fixed in the prior session; unaffected by this redesign.
+
+### Known issue: not fixed, environment-level, documented rather than chased further
+
+A faint horizontal rendering seam appears in **Simulator screenshots only**, specifically wherever a `VStack` stacks an icon (SF Symbol *or* a custom `Shape`) directly above `Text` inside certain button/card contexts — reproduced identically on the Home portal ("Start Noticing") and independently on `DiscoveryCardView`'s feedback buttons (an unrelated view), so it is not specific to any one component. Investigated exhaustively: ruled out shape geometry (`RoundedRectangle` → `Capsule`), the halo (blurred duplicate shape → native `.shadow` → removed entirely), per-layer shadow propagation (`.compositingGroup()`), and full offscreen rendering (`.drawingGroup()`) — none changed it, and it persisted even with the icon replaced by a completely different SF Symbol. This strongly points to a Simulator/renderer-level quirk in this specific Xcode 26.6/iOS 26.5 build rather than an app-code defect. It's cosmetic only (confirmed via the passing UI/accessibility tests that it doesn't affect hit-testing, layout, or functionality) and may well not reproduce on a physical device or a different Xcode version — **please verify on your iPhone** and let me know if you see it; if so, it's worth a fresh investigation with real-device tooling this environment doesn't have.
+
+### Known gap: large-Dynamic-Type screenshot verification
+
+The existing UI test `testLargeAccessibilityTextDoesNotHidePrimaryActionsOnDiscoveryCard` (unchanged, still passing) confirms primary actions stay reachable at the largest accessibility text size. However, attempting to *visually* screenshot the app at that size for this review surfaced a pre-existing (not introduced this pass) gap in the app's test-only Dynamic Type override mechanism (`NoticeApp.swift`'s `forcedSizeCategory`, which sets the legacy `\.sizeCategory` environment key) — text did not visibly scale in the captured screenshot despite the override being set. This didn't block verification since the reachability test still exercises real Dynamic Type scaling correctly (SwiftUI's `.system(size:)` fonts genuinely do scale with real Dynamic Type — this is a settings-override plumbing gap for *screenshot testing* specifically, not a real Dynamic Type regression). Out of scope to fix in this visual-redesign pass; flagged for awareness.
+
+---
+
+## Status: Definition of Done met (simulator-verified); physical-device connectivity fixed
+
+Xcode 26.6 was installed by the user partway through this build. Once installed, the iOS app was built, tested, and visually reviewed end to end in this environment. All milestones are complete and simulator-verified.
+
+The user then reported that on a **physical iPhone**, after receiving location the app said it couldn't reach the server. Root cause and fix: see "Physical-device connectivity fix" below.
+
+## Environment
+
+- Xcode 26.6 (build 17F113), iOS 26.5 simulator runtime, iOS 17.0 deployment target.
+- Node v22.23.2, npm 10.9.8, Swift 6.1.2 driver, git 2.39.5, Homebrew 6.0.15, XcodeGen (via Homebrew).
+- Physical device deployment and Apple ID signing were **not** performed here (no device attached, no Apple ID in this environment) — see `LAUNCH_GUIDE.md` §10 for the exact remaining steps.
+
+## Milestones
+
+- [x] M1 — Foundation: repo structure, PROGRESS.md, gitignore.
+- [x] M2 — Premium interface with mocks: all required screens/states built and visually reviewed in Simulator (see Screenshots below).
+- [x] M3 — Location and persistence: location service protocol + mock/real implementations, heading smoothing, walk state machine, movement gating, SwiftData persistence, Apple Maps opening — all exercised by passing unit/UI tests against the real compiled app.
+- [x] M4 — Backend vertical slice: fully implemented and tested (38 backend tests).
+- [x] M5 — Integration: iOS client's `/v1/discover` contract implementation confirmed correct against the live backend's JSON shape; `API_BASE_URL` correctly flows from `Config/{Debug,Release}.xcconfig` into the built app (see bug #3 below).
+- [x] M6 — Physical device and polish: simulator portion complete (build, tests, full screen/state visual pass, warnings clean). Physical-device install is the one remaining human step — needs the user's Apple ID/team and a connected iPhone, neither available in this environment.
+
+## Build & test results (this environment)
+
+```
+cd ios && xcodegen generate
+xcodebuild -project Notice.xcodeproj -scheme Notice \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build
+# ** BUILD SUCCEEDED **, zero warnings under our control
+
+xcodebuild -project Notice.xcodeproj -scheme Notice \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro' test
+# ** TEST SUCCEEDED ** — 42/42 tests (36 NoticeTests + 6 NoticeUITests)
+```
+
+Release configuration also builds cleanly (`-configuration Release`), and the built app bundle was grepped for `sk-...`/`OPENAI_API_KEY` patterns — none found.
+
+## Real bugs found and fixed during simulator verification
+
+These were only discoverable by actually compiling and running the app — exactly why this pass mattered:
+
+1. **SwiftData `Array<String>` attribute materialization failure.** `UserSettingsRecord.selectedInterestsRaw: [String]` crashed CoreData with "Could not materialize Objective-C class named 'Array'". Fixed by storing a comma-joined `String` (`selectedInterestsCSV`) instead — see `Persistence/Models.swift`.
+2. **`PersistenceStore` crashed the app (`fatalError`) if the on-disk SwiftData store couldn't be opened** (e.g. after the schema change above, against a store created by a previous build). Fixed to self-heal instead: delete-and-recreate the store once, then fall back to an in-memory store rather than ever crashing — see `Persistence/PersistenceStore.swift`.
+3. **`API_BASE_URL` never actually reached the app.** Two compounding bugs: (a) xcconfig files treat `//` as a comment delimiter, so `http://localhost:8787` was silently truncated to `http:` — fixed with the standard `$()`-escaped form in both xcconfigs; (b) this Xcode/SDK's `GENERATE_INFOPLIST_FILE` + `INFOPLIST_KEY_*` mechanism only honors Apple's known Info.plist keys and silently drops custom ones like `API_BASE_URL` — fixed by switching to a real, committed `Notice/Resources/Info.plist` with `$(API_BASE_URL)` variable substitution (the traditional, reliable mechanism for custom keys), `GENERATE_INFOPLIST_FILE: NO`. Verified via `-showBuildSettings` and by inspecting the built `Info.plist` directly.
+4. **`MockLocationProvider` dropped a simulated location update if `simulate(...)` was called before the consuming `Task` had subscribed to the `AsyncStream`** — deterministically reproducible on the main actor when there's no suspension point between `startWalk()` and a test's `simulate()` call, causing the walk engine to hang forever in `.locating`. Fixed by having the mock cache and replay the latest fix/heading to new subscribers (`Services/Location/MockLocationProvider.swift`), which also models real `CLLocationManager`'s cached-last-location behavior more faithfully.
+5. **SwiftUI accessibility duplicate-node bug**: `InterestChip` added the `.isButton` trait explicitly on top of a native `Button`, which caused SwiftUI to synthesize a duplicate nested accessibility node for the selected state — XCUITest saw two elements both labeled "Essential history" and failed with "Multiple matching elements found." Fixed by only adding `.isSelected` (Button already conveys `.isButton` natively) — see `Features/Onboarding/InterestSelectionView.swift`.
+6. **`assertionFailure` on a missing `API_BASE_URL`** would crash any Debug build outright rather than degrading gracefully; changed to a debug-only log with a safe fallback URL, since a config problem should surface through the app's own offline/error state, never a hard crash — see `Services/API/APIConfig.swift`.
+7. Minor: `MockDiscoveryAPIClient.cursor` was a mutable stored property on a `Sendable`-conforming class (a Swift 6 strict-concurrency error, currently a warning under Swift 5 mode) — protected with a lock.
+
+## Visual review (screenshots)
+
+Captured via a temporary XCUITest tour (not kept in the permanent suite) against the real compiled app in Simulator, exported from the `.xcresult` bundle, and reviewed image-by-image. Saved at `docs/screenshots/`:
+
+`01-welcome`, `02/03/04-onboarding`, `05-interest-selection` (confirms all four interests default-selected except Dark stories, per spec), `06-location-rationale`, `07-home-ready` (confirms exact time-based greeting copy and discreet area name), `08-settings` (confirms the required plain-language privacy disclosure), `10-discovery-collapsed` and `11-discovery-expanded` (confirm the exact discovery anatomy and order from the brief, using the brief's own Żuraw crane example), `12-empty-none` (confirms the "no result" framing reads as a calm signal, not an error), `13-error-offline` (confirms it's visually distinct from the empty state).
+
+All screens read as calm, restrained, and on-brand — no dashboard cards, no dense forms, one dominant idea per screen, no placeholder or debug UI visible. Minor non-blocking polish note: several screens (Welcome, onboarding, empty/error states) have a large empty middle region on a modern tall iPhone display; acceptable per the brief's "restrained" bar but worth a look if there's time for further polish.
+
+## Next exact action for the user
+
+Physical-device install is what's left — see `LAUNCH_GUIDE.md` §7–12:
+
+1. Open `ios/Notice.xcodeproj`, set your Apple ID/Team and a unique bundle id in Signing & Capabilities.
+2. Connect your iPhone, trust the computer/developer certificate, select the device, press Run.
+3. Walk through central Gdańsk on mobile data and confirm ≥5 distinct sourced discoveries (requires setting `OPENAI_API_KEY` on a deployed or LAN-reachable backend — see `LAUNCH_GUIDE.md` §3–5).
+
+---
+
+## Physical-device connectivity fix (2026-08-14)
+
+**Symptom:** on a real iPhone, after location was granted, the app showed "Notice can't connect right now."
+
+### 1–2. Diagnosis
+
+Inspected `ios/Config/Debug.xcconfig`: `API_BASE_URL = http://localhost:8787`. Confirmed via `-showBuildSettings` and by inspecting the built `Info.plist` that this exact value reached the app. On the **iOS Simulator**, `localhost` resolves to the Mac (shared network stack), so this worked in every simulator test so far. On a **physical device**, `localhost` resolves to the phone itself — there is no server listening there, so every request fails immediately. This was the entire cause; no other networking code was at fault.
+
+### 3. Deployment
+
+No cloud hosting CLI (`flyctl`/`railway`/`vercel`/`gh`/`doctl`/`heroku`) was installed or authenticated in this environment, and creating a Fly.io/Render/Railway account is a human-only step (see below) — I did not create one on your behalf. `ngrok` **was** already installed and authenticated with a valid authtoken on this machine, so I used it to get you a real, working public HTTPS endpoint immediately without needing any further login:
+
+1. Fixed a second real bug found in the process: `npm run build` was emitting to `dist/src/server.js`, not `dist/server.js` as `package.json`'s `start` script and `LAUNCH_GUIDE.md` assumed (tsconfig.json had no `rootDir`, inferred from both `src/` and `tests/`). Added `backend/tsconfig.build.json` (rootDir: `src`, `src`-only) and pointed `npm run build` at it — `dist/server.js` now exists as expected. Typecheck/tests (which use the original `tsconfig.json`, unaffected) still pass at 38/38.
+2. Built and started the backend as a persistent background process: `npm run build && node dist/server.js` (PID visible via `ps aux | grep dist/server.js`). Running in mock mode (no `OPENAI_API_KEY` set) — still fully functional, per the mock-mode design.
+3. Started `ngrok http 8787`, producing `https://abf8-2a02-a312-41f6-ea80-1c57-214a-927b-1e13.ngrok-free.app`.
+
+**Important limitation:** this ngrok URL is a **temporary development tunnel**, not a permanent hosted deployment. It only works while this Mac is on and both the `node dist/server.js` and `ngrok http 8787` processes keep running, and the URL itself will change if the tunnel is ever restarted (free ngrok tier doesn't reserve the subdomain). This unblocks your phone right now; it is not what you'd ship. For a stable, permanent URL, deploy `backend/` to Fly.io, Render, or Railway per `LAUNCH_GUIDE.md` §4 — that requires you to sign up/log in to one of those, which I cannot do for you (see the human-only step at the end of this section).
+
+### 4. Secret handling
+
+No `OPENAI_API_KEY` was set anywhere in this process. It stays backend-only by design — `Services/API/APIConfig.swift` and the whole `ios/` tree have no field for it, and `.env` doesn't exist on this backend instance (mock mode is fully functional without one; see `backend/.env.example`).
+
+### 5. iOS configuration
+
+Updated both `ios/Config/Debug.xcconfig` and `ios/Config/Release.xcconfig` to point `API_BASE_URL` at the ngrok HTTPS URL above (both configs, since there is no separate permanent production URL yet). Each file's comments now explain exactly why `localhost` doesn't work on-device and what to change once a permanent backend host exists.
+
+### 6. Verification against the deployed endpoint
+
+```
+curl -s https://abf8-2a02-a312-41f6-ea80-1c57-214a-927b-1e13.ngrok-free.app/health
+# {"status":"ok"}
+
+curl -s -X POST https://abf8-2a02-a312-41f6-ea80-1c57-214a-927b-1e13.ngrok-free.app/v1/discover \
+  -H "Content-Type: application/json" \
+  -d '{"latitude":54.3487,"longitude":18.6531,"interests":["history","architecture","strange"]}'
+# {"status":"found","discovery":{... real Gdańsk "Main City Hall" discovery, real wikipedia.org source ...}}
+```
+
+Confirmed working over the public internet, not just localhost — this is what the phone will actually hit.
+
+### 7. Rebuild and bundle verification
+
+Rebuilt via `xcodegen generate` + `xcodebuild ... build` (Debug and Release, both succeeded, zero warnings). Inspected the compiled `Notice.app/Info.plist` directly:
+
+```
+"API_BASE_URL" => "https://abf8-2a02-a312-41f6-ea80-1c57-214a-927b-1e13.ngrok-free.app"
+```
+
+Grepped the entire compiled app bundle for `sk-[A-Za-z0-9]{10,}` and `OPENAI_API_KEY` — no matches in either configuration. Re-ran the full iOS test suite after these changes: 42/42 still passing.
+
+### 8. Human-only step
+
+**None required to unblock your phone right now** — it should work as soon as you rebuild/reinstall the app (the backend and tunnel are already running). The only human-only step is optional, for a *permanent* (non-ephemeral) backend URL instead of the temporary ngrok tunnel:
+
+**Exact action:** sign up and log in to one hosting provider — recommend **Fly.io** (`flyctl auth login` after `brew install flyctl`) for its generous free tier and simple `fly deploy` flow, though Render or Railway (both have web-dashboard-only flows, no CLI login needed) work equally well per `LAUNCH_GUIDE.md` §4. Once deployed, give me the resulting HTTPS URL and I'll swap it into both xcconfig files and rebuild — no other steps needed on your end.
+
+---
+
+## Activating a real OpenAI key (2026-08-14)
+
+The user added `OPENAI_API_KEY` to `backend/.env` themselves (never pasted into chat, per security guidance). This was the **first time this build ever exercised a real key against the live OpenAI Responses API** — everything before this was mock mode — and it surfaced three more real bugs, all now fixed and tested:
+
+1. **`.env` was never actually loaded.** No `dotenv`-style loader existed anywhere in the backend; `loadConfig()` just read `process.env` directly. `npm run dev`/`npm start` would have silently stayed in mock mode forever regardless of `.env`'s contents. Fixed using Node 22's built-in `--env-file-if-exists` flag (`package.json`'s `dev`/`start` scripts), which loads `.env` when present and is a no-op when it isn't — preserving the zero-secret mock-mode path for fresh checkouts. Bumped `engines.node` to `>=22.9.0` (the flag's minimum version) accordingly.
+2. **`npm run build` output didn't match `npm start`'s expectation** (a latent bug, unrelated to the key, only noticed while restarting the backend for real): `tsconfig.json` had no `rootDir`, so `tsc` inferred one from both `src/` and `tests/`, emitting to `dist/src/server.js` instead of `dist/server.js`. Added `backend/tsconfig.build.json` (extends the base config, `rootDir: "src"`, `src`-only) and pointed `build` at it. `typecheck`/`test` still use the original config unaffected.
+3. **The real ranking call failed every time** with a 400 `invalid_json_schema` error: `RESPONSE_SCHEMA` in `openai.ts` only listed `selectedCandidateId` in `required`, leaving 8 other properties optional-by-omission — but OpenAI's **strict** structured-output mode requires every property in `required`, with optionality expressed as a `["type","null"]` union instead. Confirmed the exact error message against the live API, fixed the schema (all 9 properties now required, nullable where optional), and updated `ModelSelectionSchema` (Zod) to accept `null` via `.nullish()` to match — `discoverService.ts`'s `??` fallbacks already handled `null` correctly, no change needed there. Added `tests/openai.test.ts` asserting every schema property stays in `required`, guarding against this regressing.
+
+Also improved, once the model was actually reachable: real calls were taking **19–37 seconds** (gpt-5-mini defaults to `reasoning.effort: "medium"`, burning 450+ hidden reasoning tokens per call). Measured `reasoning.effort: "low"` against the live API — same task, same schema — and got equivalent quality at **6–14 seconds**, a real ~3–6x improvement that matters directly for the product's "calm searching state" promise. Since `OPENAI_MODEL` must stay freely configurable (per the brief) and non-reasoning models reject this parameter outright (confirmed: `gpt-4o-mini` returns 400 `unsupported_parameter`), added a self-adapting fallback in `rankWithModel`: try with `reasoning.effort`, and if the API ever rejects it specifically, remember that for the rest of the process and stop sending it — no hardcoded model-name list to go stale. Covered by `tests/openai.test.ts`.
+
+Verified end-to-end against the live API and the public ngrok tunnel with the real key, multiple distinct real Gdańsk discoveries (Main City Hall, St. Mary's Church, Neptune's Fountain, New Jury House), each genuinely well-written and clearly better/more vivid than mock mode's naive first-N-sentences approach. Full backend suite: 41/41 (added 3 tests). No iOS changes were needed for any of this — it's entirely backend-side, and the already-built app on the phone (from the localhost fix above) will pick up the improved backend automatically since it hits the same URL.
+
+---
+
+## Real-world feedback pass: speed, location accuracy, empty state, icon (2026-08-14)
+
+After the user actually walked around with the app on a physical iPhone, three issues surfaced plus a build hygiene gap:
+
+1. **Too slow.** Further cut model latency: `reasoning.effort` dropped from `"low"` to `"minimal"`, per-candidate evidence sent to the model trimmed from 1200 to 500 chars, `max_output_tokens` reduced 1600→1200 to match. Then added a **fast path** in `discoverService.ts`: when the closest candidate is an obvious, strong match (≤60m, matches a selected interest, ≥300 chars of Wikipedia evidence), skip the AI-writing round trip entirely and serve a templated write-up straight from the source text (same quality bar as mock mode's fallback) — cuts response to ~1-2s for these cases, verified live against the deployed tunnel (Neptune's Fountain: 1.16s total, vs. ~13s through the full model path). Less common/ambiguous nearby spots still go through the full model path. User explicitly chose this trade-off (plainer voice on obvious matches) over keeping every result AI-polished.
+2. **No specific location shown.** `HomeView.swift` was hardcoding `"Gdańsk · Śródmieście"` for every user regardless of where they actually were. Added `AreaNameResolver` (`Services/Location/AreaNameResolver.swift`), which reverse-geocodes each walk's real fix on-device (never sent to Notice's own backend) and persists it (`UserSettingsRecord.lastKnownAreaName`); Home now shows the user's actual last-known neighbourhood. Deliberately does **not** request location outside an active walk, preserving the existing "location only while noticing" promise — before the first-ever walk, Home still just says "Gdańsk."
+3. **Empty state gave nothing.** When nothing nearby clears the "worth interrupting you" bar, `discoverService.ts` now attaches a real, sourced `areaFact` (drawn from the closest candidate that didn't clear the bar) to the `none` response; `EmptyDiscoveryView` renders it as a quiet "While you're here" card with a tappable source link. Kept clearly secondary to preserve the "no weak fact presented as a Discovery" principle.
+4. **Missing app icon** (unrelated to feedback, caught while investigating): `AppIcon.appiconset/Contents.json` declared a 1024×1024 slot with no actual image file behind it — that's why the installed app showed as blank/abstract rather than a real icon. Generated and wired up a real icon (cream background, teal compass-star, matching the existing brand mark/colors).
+
+Also diagnosed, not a code bug: the user's earlier reports of "running for 2 minutes" were almost certainly against a **stale build** — the running backend + ngrok tunnel were both confirmed healthy, and a live timed request through the exact same tunnel came back in 13s even before the fast path. **The fixes above only take effect once the app is rebuilt and reinstalled on the device.**
+
+Deferred by explicit user request, not started: background operation with push notifications when something interesting is nearby (a "catch them all" model) — would need `UIBackgroundModes: location`, `CLLocationManager.allowsBackgroundLocationUpdates`, and local/push notifications, plus rethinking the always-on backend cost and battery impact. Flagged as a v2 idea, not attempted here.
+
+Backend: typecheck + 44/44 tests pass. iOS: build succeeds; full test suite passes (41 unit + 8 UI tests, 0 failures) after regenerating the Xcode project (`xcodegen generate`).
+
+**Follow-up same day:** a real-device screenshot showed the plain "Nothing worth interrupting you for—yet." empty state with no `areaFact` card, from a location that isn't Gdańsk's dense old town. Root cause: the `areaFact` fallback only fired when the *tight* ~350m interruption-worthy search found a candidate the AI then rejected — it never fired when that tight search found literally zero candidates, which is exactly what happens outside landmark-dense areas. Added `fetchWideAreaFactCandidate` in `discoverService.ts`: when the normal radius comes up empty, a separate 5km-radius search runs purely to find something sourced to mention as the areaFact (never for a full "discovery" match — that bar is unchanged). Verified live: a sparse-coverage coordinate near Gdańsk that returns zero candidates at 350m now returns a real Wikipedia-sourced areaFact ("Port Island (Gdańsk)") in 1.3s. Backend: 45/45 tests (added 1).

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sample GPX walking route through Gdańsk's old town, for manual testing in
+  Xcode's Simulator (which has no real GPS).
+
+  How to use:
+  1. In Xcode, select your scheme > Edit Scheme… > Run > Options >
+     Default Location, or drag this file onto a running Simulator window.
+  2. Alternatively, in Simulator: Features > Location > Custom Location…
+     to set a single fixed point, or add this .gpx as a bundled resource
+     and use Features > Location > GPX File… if your Xcode version exposes
+     that menu (varies by version — the scheme "Default Location" route is
+     the more consistently available option since Xcode 15).
+  3. The route below walks roughly from the Green Gate, past the Long
+     Market, to the Crane (Żuraw) along the Motława river — matching the
+     locations used by MockDiscoveryAPIClient's sample discoveries.
+-->
+<gpx version="1.1" creator="Notice" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Gdańsk Old Town Walk</name>
+    <trkseg>
+      <trkpt lat="54.3486" lon="18.6553"><name>Green Gate</name></trkpt>
+      <trkpt lat="54.3491" lon="18.6558"></trkpt>
+      <trkpt lat="54.3495" lon="18.6562"></trkpt>
+      <trkpt lat="54.3499" lon="18.6567"></trkpt>
+      <trkpt lat="54.3503" lon="18.6571"></trkpt>
+      <trkpt lat="54.3508" lon="18.6576"><name>Żuraw (Crane)</name></trkpt>
+      <trkpt lat="54.3513" lon="18.6581"></trkpt>
+      <trkpt lat="54.3517" lon="18.6588"><name>Harbor Crane Square</name></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

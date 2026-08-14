@@ -1,0 +1,30 @@
+// Debug configuration for Notice.
+//
+// API_BASE_URL is injected into Info.plist at build time (via
+// Notice/Resources/Info.plist's $(API_BASE_URL) placeholder — see
+// project.yml), then read at runtime by Services/API/APIConfig.swift.
+//
+// IMPORTANT: "localhost" only works from the iOS Simulator (which shares
+// your Mac's network stack). A physical iPhone treats "localhost" as ITSELF,
+// so http://localhost:8787 is silently unreachable from a real device —
+// this was the exact cause of "Notice can't connect right now" on a real
+// iPhone. Point this at a backend address the device can actually reach:
+// your Mac's LAN IP (only reachable on the same Wi-Fi, needs an ATS
+// exception below), or a real public HTTPS URL (works anywhere, including
+// mobile data — recommended).
+//
+// Currently set to a live ngrok HTTPS tunnel onto the local dev backend,
+// so both Simulator and a physical device can reach it right now. This
+// tunnel URL is EPHEMERAL — it changes every time `ngrok http 8787` is
+// restarted, and stops working the moment that process or this Mac stops.
+// For a stable, permanent URL, deploy backend/ to Fly.io/Render/Railway
+// (see LAUNCH_GUIDE.md §4) and replace this value with that HTTPS URL.
+//
+// xcconfig files treat "//" as a comment delimiter, so a literal "//" in a
+// URL must be broken up with empty build-setting references ($()).
+API_BASE_URL = https:$()/$()/abf8-2a02-a312-41f6-ea80-1c57-214a-927b-1e13.ngrok-free.app
+
+// Bundle identifier placeholder. Replace com.headsup.notice with your own
+// reverse-DNS identifier and set your own Apple Developer Team in Xcode's
+// Signing & Capabilities tab before building to a device.
+PRODUCT_BUNDLE_IDENTIFIER = com.headsup.notice

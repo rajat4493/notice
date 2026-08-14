@@ -1,0 +1,65 @@
+/*
+  Localizable.strings (en)
+
+  Notice's SwiftUI views currently use inline English string literals
+  directly (Text("...")), which Xcode's String Catalog tooling can extract
+  automatically. This file exists as the localization-ready seed: keys here
+  match the exact copy used in-app so a future locale can be added by
+  duplicating this file into e.g. pl.lproj/Localizable.strings and
+  translating the values, then migrating call sites to
+  `Text("welcome.title", tableName: nil, comment: "")` or a generated
+  String Catalog as the app grows beyond English.
+*/
+
+"welcome.title" = "The world around you has something to say.";
+"welcome.begin" = "Begin";
+
+"onboarding.page1.title" = "Discover overlooked stories";
+"onboarding.page1.body" = "Notice surfaces one true, short story about the place you're standing in — not a map full of pins.";
+"onboarding.page2.title" = "Choose what interests you";
+"onboarding.page2.body" = "History, architecture, strange facts, or dark legends — tell us what's worth interrupting your walk for.";
+"onboarding.page3.title" = "Location, only while noticing";
+"onboarding.page3.body" = "Notice uses your location only while you're actively looking for something nearby. Never in the background.";
+"onboarding.next" = "Next";
+"onboarding.continue" = "Continue";
+
+"interests.title" = "What's worth interrupting your walk for?";
+"interests.subtitle" = "Pick as many as you like. You can change these anytime in Settings.";
+"interests.history" = "Essential history";
+"interests.architecture" = "Architecture and hidden details";
+"interests.strange" = "Strange facts";
+"interests.dark" = "Dark stories and legends";
+"interests.continue" = "Continue";
+
+"location_rationale.title" = "Location, only while noticing";
+"location_rationale.body" = "Notice uses your location only while you're actively looking for something nearby — never in the background, never to track where you've been. You'll be asked to allow this next.";
+"location_rationale.continue" = "Continue";
+
+"home.start" = "Start Noticing";
+
+"walk.stop" = "Stop";
+"walk.searching" = "Finding something worth your attention…";
+
+"discovery.tell_me_more" = "Tell me more";
+"discovery.show_in_maps" = "Show in Maps";
+"discovery.feedback.interesting" = "Interesting";
+"discovery.feedback.not_for_me" = "Not for me";
+"discovery.feedback.already_knew" = "Already knew this";
+"discovery.why_it_matters" = "Why it matters";
+"discovery.more_fallback" = "That's everything sourced for this one.";
+
+"empty.keep_walking" = "Keep walking — Notice will let you know the moment something's worth stopping for.";
+"empty.check_again" = "Check again";
+
+"permission_denied.title" = "Notice needs your location";
+"permission_denied.body" = "Without location access, Notice can't tell what's nearby. Turn on location access in Settings to keep noticing.";
+"permission_denied.open_settings" = "Open Settings";
+
+"offline.title" = "Notice can't connect right now";
+"offline.retry" = "Try again";
+
+"settings.title" = "Settings";
+"settings.interests_header" = "Interests";
+"settings.location_header" = "Location";
+"settings.privacy_header" = "Privacy";
+"settings.version" = "Version";

@@ -1,0 +1,131 @@
+# XcodeGen spec for Notice.
+#
+# Generates Notice.xcodeproj. Run `xcodegen generate` from this directory
+# after any change to this file (or to the folder structure it references).
+#
+# --- Judgment calls documented here ---
+#
+# Bundle identifier: com.headsup.notice is a PLACEHOLDER. Before building to
+# a real device or submitting to the App Store, change
+# PRODUCT_BUNDLE_IDENTIFIER in Config/Debug.xcconfig and
+# Config/Release.xcconfig to your own reverse-DNS identifier, and set your
+# own Apple Developer Team in Xcode's Signing & Capabilities tab (DEVELOPMENT_TEAM
+# is intentionally left unset here since it's personal to each developer).
+#
+# Swift language version: Swift 5 (language mode 5, `SWIFT_VERSION: "5.0"`)
+# rather than full Swift 6 strict concurrency. This is a deliberate
+# risk-reduction choice: the code already follows Swift 6-friendly patterns
+# (an `@Observable @MainActor` state machine, `Sendable` protocols/DTOs,
+# actor-isolated SwiftData access) so upgrading to
+# `SWIFT_STRICT_CONCURRENCY: complete` / language mode 6 later should be
+# straightforward. But since this was written without access to a real
+# compiler, Swift 6's stricter concurrency checker is the most likely source
+# of false-positive build errors a human would have to chase down blind;
+# Swift 5 mode with modern APIs (async/await, Observation, SwiftData) keeps
+# the same architecture while being more forgiving to compile as-is.
+#
+# Deployment target: iOS 17.0, matching the Observation framework (`@Observable`)
+# and SwiftData requirements used throughout.
+name: Notice
+
+options:
+  bundleIdPrefix: com.headsup
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ENABLE_PREVIEWS: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_EMIT_LOC_STRINGS: YES
+    GENERATE_INFOPLIST_FILE: YES
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: accent
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    TARGETED_DEVICE_FAMILY: "1"
+    SUPPORTS_MACCATALYST: NO
+
+configs:
+  Debug: debug
+  Release: release
+
+targets:
+  Notice:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Notice
+        excludes:
+          - "**/*.gpx"
+          - "Resources/Info.plist"
+    resources:
+      - path: Notice/Resources/Assets.xcassets
+      - path: Notice/Resources/en.lproj
+      - path: Notice/Resources/GdanskWalk.gpx
+    configFiles:
+      Debug: Config/Debug.xcconfig
+      Release: Config/Release.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: Notice
+        # A real, committed Info.plist (Notice/Resources/Info.plist) is used
+        # instead of GENERATE_INFOPLIST_FILE. This Xcode/SDK combination
+        # silently drops custom (non-Apple-standard) INFOPLIST_KEY_* entries
+        # from the auto-generated plist — confirmed by building and
+        # inspecting the output — so API_BASE_URL never made it in that way.
+        # A physical Info.plist with $(API_BASE_URL) relies on Xcode's
+        # long-standing plain variable substitution during Info.plist
+        # processing, which is reliable for custom keys.
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Notice/Resources/Info.plist
+        DEVELOPMENT_ASSET_PATHS: ""
+
+  NoticeTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: NoticeTests
+    dependencies:
+      - target: Notice
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Notice.app/Notice"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  NoticeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: NoticeUITests
+    dependencies:
+      - target: Notice
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Notice
+
+schemes:
+  Notice:
+    build:
+      targets:
+        Notice: all
+        NoticeTests: [test]
+        NoticeUITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - NoticeTests
+        - NoticeUITests
+    archive:
+      config: Release
