@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct NoticeApp: App {
+    @UIApplicationDelegateAdaptor(NoticeAppDelegate.self) private var appDelegate
     @State private var environment = NoticeApp.makeEnvironment()
 
     var body: some Scene {

@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
     @State private var selectedInterests: Set<Interest> = []
+    @State private var showingBackgroundNoticingRationale = false
 
     var body: some View {
         NavigationStack {
@@ -37,6 +38,18 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Location")
+                }
+                .listRowBackground(Color.surface)
+
+                Section {
+                    Toggle(isOn: backgroundNoticingBinding) {
+                        Label("Background Noticing", systemImage: "bell.badge")
+                    }
+                    .tint(Color.accent)
+                } header: {
+                    Text("Background Noticing")
+                } footer: {
+                    Text("Off by default. When on, Notice checks occasionally as you move around and can notify you about something nearby, even with the app closed — a step up from \"only while actively walking.\"")
                 }
                 .listRowBackground(Color.surface)
 
@@ -91,7 +104,28 @@ struct SettingsView: View {
             .onAppear {
                 selectedInterests = environment.selectedInterests
             }
+            .sheet(isPresented: $showingBackgroundNoticingRationale) {
+                BackgroundNoticingRationaleView()
+                    .presentationBackground(Color.canvas)
+            }
         }
+    }
+
+    /// Turning on doesn't flip the persisted setting directly — it opens
+    /// the rationale sheet, which is what actually requests permission and
+    /// enables it (see `BackgroundNoticingRationaleView`). Turning off is
+    /// immediate, no confirmation needed.
+    private var backgroundNoticingBinding: Binding<Bool> {
+        Binding(
+            get: { environment.settings.backgroundNoticingEnabled },
+            set: { isOn in
+                if isOn {
+                    showingBackgroundNoticingRationale = true
+                } else {
+                    environment.disableBackgroundNoticing()
+                }
+            }
+        )
     }
 
     private func bindingFor(_ interest: Interest) -> Binding<Bool> {

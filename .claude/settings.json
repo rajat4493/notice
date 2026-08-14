@@ -3,7 +3,11 @@
     "allow": [
       "Bash(git reset *)",
       "Bash(git add *)",
-      "Bash(xargs -I{} sh -c 'grep -lE \"sk-[A-Za-z0-9]{15,}\" \"{}\" 2>/dev/null')"
+      "Bash(xargs -I{} sh -c 'grep -lE \"sk-[A-Za-z0-9]{15,}\" \"{}\" 2>/dev/null')",
+      "Bash(xcodegen generate *)",
+      "Bash(xcodebuild -project Notice.xcodeproj -scheme Notice -destination 'platform=iOS Simulator,id=CF08F640-FB3B-4813-97A2-821C59EAF938' build)",
+      "Bash(grep -E \"Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|error:|BackgroundDiscoveryMonitorTests\" /tmp/notice_bg_test.log)",
+      "Read(//private/tmp/**)"
     ]
   }
 }

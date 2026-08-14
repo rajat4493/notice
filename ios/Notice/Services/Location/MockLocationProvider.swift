@@ -9,6 +9,7 @@ final class MockLocationProvider: LocationProviding, @unchecked Sendable {
     private var headingContinuations: [UUID: AsyncStream<HeadingFix>.Continuation] = [:]
     private let lock = NSLock()
     private(set) var isUpdating = false
+    private(set) var isMonitoringSignificantLocationChanges = false
 
     /// The most recently simulated fix/heading, replayed to any subscriber
     /// that registers after `simulate(...)` was already called. Without
@@ -39,6 +40,18 @@ final class MockLocationProvider: LocationProviding, @unchecked Sendable {
 
     func requestWhenInUseAuthorization() {
         authorizationStatus = .whenInUseAuthorized
+    }
+
+    func requestAlwaysAuthorization() {
+        authorizationStatus = .whenInUseAuthorized
+    }
+
+    func startMonitoringSignificantLocationChanges() {
+        isMonitoringSignificantLocationChanges = true
+    }
+
+    func stopMonitoringSignificantLocationChanges() {
+        isMonitoringSignificantLocationChanges = false
     }
 
     func startUpdating() {

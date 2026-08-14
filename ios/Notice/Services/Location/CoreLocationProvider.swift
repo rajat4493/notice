@@ -27,6 +27,18 @@ final class CoreLocationProvider: NSObject, LocationProviding, @unchecked Sendab
         manager.requestWhenInUseAuthorization()
     }
 
+    func requestAlwaysAuthorization() {
+        manager.requestAlwaysAuthorization()
+    }
+
+    func startMonitoringSignificantLocationChanges() {
+        manager.startMonitoringSignificantLocationChanges()
+    }
+
+    func stopMonitoringSignificantLocationChanges() {
+        manager.stopMonitoringSignificantLocationChanges()
+    }
+
     func startUpdating() {
         manager.startUpdatingLocation()
         manager.startUpdatingHeading()

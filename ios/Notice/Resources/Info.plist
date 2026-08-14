@@ -26,6 +26,10 @@
 	<string>accent</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Notice uses your location only while you're actively noticing nearby stories, so it can show what's worth looking up for right where you are.</string>
+	<!-- Only requested if the user explicitly opts in via Settings ->
+	     Background Noticing. Never requested as part of core onboarding. -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>If you turn on Background Noticing, Notice checks occasionally as you move around and can notify you about something worth seeing nearby, even when the app is closed.</string>
 	<!-- Read at runtime by Services/API/APIConfig.swift. Populated per build
 	     configuration from Config/Debug.xcconfig and Config/Release.xcconfig.
 	     Never contains a secret — only the backend's base URL. -->

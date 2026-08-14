@@ -21,19 +21,28 @@ final class UserSettingsRecord {
     /// walk's location, shown on Home instead of a hardcoded placeholder.
     /// `nil` until the user's first walk ever resolves one.
     var lastKnownAreaName: String?
+    /// Off by default. A distinct, explicit opt-in — separate from the core
+    /// "only while actively walking" promise — that lets Notice check for
+    /// discoveries and send a notification even when the app isn't open.
+    /// Enabling this is what triggers requesting "Always" location
+    /// authorization and notification permission; see
+    /// `BackgroundNoticingRationaleView` and `BackgroundDiscoveryMonitor`.
+    var backgroundNoticingEnabled: Bool
 
     init(
         selectedInterests: Set<Interest> = Interest.defaultSelected,
         hasCompletedOnboarding: Bool = false,
         installationId: String = UUID().uuidString,
         createdAt: Date = .now,
-        lastKnownAreaName: String? = nil
+        lastKnownAreaName: String? = nil,
+        backgroundNoticingEnabled: Bool = false
     ) {
         self.selectedInterestsCSV = selectedInterests.map(\.rawValue).joined(separator: ",")
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.installationId = installationId
         self.createdAt = createdAt
         self.lastKnownAreaName = lastKnownAreaName
+        self.backgroundNoticingEnabled = backgroundNoticingEnabled
     }
 
     var selectedInterests: Set<Interest> {

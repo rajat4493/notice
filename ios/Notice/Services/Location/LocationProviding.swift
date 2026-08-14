@@ -71,4 +71,23 @@ protocol LocationProviding: AnyObject, Sendable {
 
     /// Async stream of heading fixes (raw, unsmoothed).
     func headingUpdates() -> AsyncStream<HeadingFix>
+
+    // MARK: - Background noticing (opt-in only, see BackgroundDiscoveryMonitor)
+
+    /// Requests the upgrade from "When In Use" to "Always" authorization.
+    /// Only ever called after the user explicitly opts in to Background
+    /// Noticing in Settings — never as part of core onboarding.
+    func requestAlwaysAuthorization()
+
+    /// Starts Significant Location Change monitoring: coarse, cell-tower-based
+    /// wake-ups (roughly every 500m-3km of movement) that work even if the
+    /// app is suspended or terminated, at a fraction of the battery cost of
+    /// continuous GPS. Fixes arrive through the same `locationUpdates()`
+    /// stream as regular updates. Deliberately not continuous background
+    /// tracking — see `BackgroundDiscoveryMonitor`'s doc comment for why.
+    func startMonitoringSignificantLocationChanges()
+
+    /// Stops Significant Location Change monitoring. Called immediately when
+    /// the user turns Background Noticing off.
+    func stopMonitoringSignificantLocationChanges()
 }

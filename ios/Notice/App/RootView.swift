@@ -5,6 +5,7 @@ import SwiftUI
 /// Home screen, based on persisted onboarding state.
 struct RootView: View {
     @Environment(AppEnvironment.self) private var environment
+    @State private var deepLinkedDiscovery: Discovery?
 
     var body: some View {
         Group {
@@ -15,6 +16,50 @@ struct RootView: View {
             }
         }
         .background(Color.canvas.ignoresSafeArea())
+        // Bridges a tapped background-noticing notification (handled by
+        // `NoticeAppDelegate`, outside the SwiftUI environment) back into a
+        // view the user can actually see — resolves the tap's discovery id
+        // against the monitor's small in-memory cache and shows it directly,
+        // independent of whatever Home/onboarding state the app was in.
+        .onReceive(NotificationCenter.default.publisher(for: .noticeBackgroundDiscoveryTapped)) { notification in
+            guard let id = notification.userInfo?["discoveryId"] as? String else { return }
+            deepLinkedDiscovery = environment.backgroundDiscoveryMonitor.discovery(forNotificationId: id)
+        }
+        .fullScreenCover(item: $deepLinkedDiscovery) { discovery in
+            DeepLinkedDiscoveryView(discovery: discovery) {
+                deepLinkedDiscovery = nil
+            }
+        }
+    }
+}
+
+/// A single discovery shown from a tapped background notification — reuses
+/// `DiscoveryCardView` directly rather than the full `WalkState` machine,
+/// since there's no live walk/heading session backing this: the discovery
+/// was already found and cached by `BackgroundDiscoveryMonitor`.
+private struct DeepLinkedDiscoveryView: View {
+    @Environment(AppEnvironment.self) private var environment
+    let discovery: Discovery
+    let onDismiss: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.canvas.ignoresSafeArea()
+                DiscoveryCardView(
+                    discovery: discovery,
+                    headingQuality: .init(headingDegrees: nil, accuracyDegrees: nil, sampleAge: nil)
+                ) { feedback in
+                    environment.walkEngine.submitFeedback(feedback, for: discovery)
+                    onDismiss()
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { onDismiss() }
+                }
+            }
+        }
     }
 }
 

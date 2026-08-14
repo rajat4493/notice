@@ -11,6 +11,7 @@ final class AppEnvironment {
     let locationProvider: LocationProviding
     let apiClient: DiscoveryAPIClient
     let walkEngine: WalkEngine
+    let backgroundDiscoveryMonitor: BackgroundDiscoveryMonitor
 
     private(set) var settings: UserSettingsRecord
 
@@ -18,7 +19,8 @@ final class AppEnvironment {
         persistenceStore: PersistenceStore,
         locationProvider: LocationProviding,
         apiClient: DiscoveryAPIClient,
-        areaNameResolver: AreaNameResolver = MockAreaNameResolver()
+        areaNameResolver: AreaNameResolver = MockAreaNameResolver(),
+        notificationScheduler: NotificationScheduling = MockNotificationScheduler()
     ) {
         self.persistenceStore = persistenceStore
         self.locationProvider = locationProvider
@@ -30,6 +32,20 @@ final class AppEnvironment {
             persistenceStore: persistenceStore,
             areaNameResolver: areaNameResolver
         )
+        self.backgroundDiscoveryMonitor = BackgroundDiscoveryMonitor(
+            locationProvider: locationProvider,
+            apiClient: apiClient,
+            persistenceStore: persistenceStore,
+            notificationScheduler: notificationScheduler
+        )
+        // Resumes automatically on relaunch (including a background relaunch
+        // triggered by a Significant Location Change wake) if the user had
+        // already opted in and granted permission in a previous session —
+        // permissions are never re-requested here, only the monitoring loop
+        // is restarted.
+        if self.settings.backgroundNoticingEnabled {
+            self.backgroundDiscoveryMonitor.start()
+        }
     }
 
     /// Builds a real, production-configured environment: on-disk SwiftData
@@ -47,7 +63,8 @@ final class AppEnvironment {
             persistenceStore: store,
             locationProvider: locationProvider,
             apiClient: apiClient,
-            areaNameResolver: CLGeocoderAreaNameResolver()
+            areaNameResolver: CLGeocoderAreaNameResolver(),
+            notificationScheduler: UNNotificationScheduler()
         )
     }
 
@@ -80,6 +97,24 @@ final class AppEnvironment {
 
     func completeOnboarding() {
         persistenceStore.updateSettings { $0.hasCompletedOnboarding = true }
+        refreshSettings()
+    }
+
+    /// Requests Always location + notification permission and, only if both
+    /// are granted, turns Background Noticing on and starts monitoring.
+    /// Returns whether it actually ended up enabled, so the Settings toggle
+    /// can snap back off if the user declined either permission.
+    @discardableResult
+    func enableBackgroundNoticing() async -> Bool {
+        let granted = await backgroundDiscoveryMonitor.requestPermissionsAndStart()
+        persistenceStore.updateSettings { $0.backgroundNoticingEnabled = granted }
+        refreshSettings()
+        return granted
+    }
+
+    func disableBackgroundNoticing() {
+        backgroundDiscoveryMonitor.stop()
+        persistenceStore.updateSettings { $0.backgroundNoticingEnabled = false }
         refreshSettings()
     }
 }
