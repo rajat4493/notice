@@ -1,6 +1,12 @@
 import type { Category } from "./schema.js";
 import { bearingDegrees, distanceMeters } from "./geo.js";
 
+export interface CandidateMedia {
+  url: string;
+  width: number;
+  height: number;
+}
+
 export interface Candidate {
   /** Stable, source-derived id, e.g. "wd-Q123-history". Never model-generated. */
   id: string;
@@ -14,6 +20,12 @@ export interface Candidate {
   sourcePublisher: string;
   /** True for folklore/legend entries; the model must not upgrade these to "verified". */
   isLegend: boolean;
+  /**
+   * A real, sourced thumbnail, when the source happened to have one — never
+   * fabricated, never AI-generated. Optional: most candidates won't have
+   * one, and that's fine (the client falls back to its branded placeholder).
+   */
+  media?: CandidateMedia;
 }
 
 export interface ScoredCandidate extends Candidate {
@@ -44,6 +56,7 @@ interface WikipediaGeoSearchResult {
 interface WikipediaExtractResult {
   extract?: string;
   fullurl?: string;
+  thumbnail?: { source: string; width: number; height: number };
 }
 
 /** Wikipedia GeoSearch + extracts, used as the primary candidate source. */
@@ -90,10 +103,15 @@ export class WikipediaCandidateSource implements CandidateSource {
     const extractUrl = new URL(base);
     extractUrl.search = new URLSearchParams({
       action: "query",
-      prop: "extracts|info",
+      // "pageimages" is folded into this same request (not a separate
+      // call) purely to attach a real, sourced thumbnail when one exists —
+      // see `Candidate.media`. Zero additional network round trips.
+      prop: "extracts|info|pageimages",
       exintro: "1",
       explaintext: "1",
       inprop: "url",
+      piprop: "thumbnail",
+      pithumbsize: "1200",
       titles: titles.join("|"),
       format: "json",
       formatversion: "2",
@@ -114,6 +132,7 @@ export class WikipediaCandidateSource implements CandidateSource {
       const extract = extractByPageId.get(result.pageid);
       const evidence = (extract?.extract ?? "").trim();
       if (evidence.length < 40) continue; // not enough usable evidence
+      const thumbnail = extract?.thumbnail;
       candidates.push({
         id: `wp-${result.pageid}`,
         name: result.title,
@@ -127,6 +146,9 @@ export class WikipediaCandidateSource implements CandidateSource {
           `https://${this.locale}.wikipedia.org/wiki/${encodeURIComponent(result.title)}`,
         sourcePublisher: "Wikipedia",
         isLegend: /legend|folklore|myth/i.test(evidence),
+        media: thumbnail
+          ? { url: thumbnail.source, width: thumbnail.width, height: thumbnail.height }
+          : undefined,
       });
     }
     return candidates;

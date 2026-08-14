@@ -10,6 +10,8 @@ import UIKit
 /// inline — see `DiscoveryDetailSheet`.
 struct DiscoveryCardView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let discovery: Discovery
     let headingQuality: DirectionPhrasing.HeadingQuality
     let onFeedback: (DiscoveryFeedback) -> Void
@@ -18,7 +20,21 @@ struct DiscoveryCardView: View {
     @State private var hasAppeared = false
     @State private var showingSource = false
 
+    /// Locked architecture decision — see `PresentationStyle` and
+    /// `docs/PRESENTATION_SYSTEM.md`. Resolved fresh each render (cheap,
+    /// synchronous, no I/O) so it reflects the current accessibility
+    /// environment without any extra state to keep in sync.
+    private var presentationStyle: PresentationStyle {
+        let accessibility = PresentationStyle.AccessibilityContext(
+            reduceMotion: reduceMotion,
+            reduceTransparency: reduceTransparency,
+            prefersAccessibilityTypeSize: dynamicTypeSize.isAccessibilitySize
+        )
+        return PresentationStyle.resolve(for: discovery, accessibility: accessibility)
+    }
+
     var body: some View {
+        let style = presentationStyle
         ScrollView {
             SurfaceCard {
                 VStack(alignment: .leading, spacing: NoticeSpacing.sm) {
@@ -32,8 +48,11 @@ struct DiscoveryCardView: View {
                         .accessibilityLabel("Direction: \(discovery.lookInstruction)")
                         .padding(.top, NoticeSpacing.xxs)
 
-                    // 3. Image, or a graceful branded placeholder.
-                    ImagePlaceholderView(height: 140)
+                    // 3. Image: a real sourced photo when editorial/cinematic
+                    // and one exists, otherwise the branded placeholder.
+                    // Calm never attempts real media — restraint means
+                    // restraint. Same slot, same position, every style.
+                    imageSlot(for: style)
                         .padding(.top, NoticeSpacing.xs)
 
                     // 4. Hero statement, serif
@@ -87,6 +106,10 @@ struct DiscoveryCardView: View {
                         }
                         .buttonStyle(.noticePrimary)
                         .accessibilityHint("Opens Apple Maps centered on this location")
+                        // Cinematic's one atmospheric flourish beyond the
+                        // forced dark palette below — a soft glow, echoing
+                        // Home's portal button. Same button, same action.
+                        .shadow(color: style == .cinematic ? Color.accent.opacity(0.45) : .clear, radius: 14, y: 4)
                     }
                     .padding(.top, NoticeSpacing.xxs)
 
@@ -107,6 +130,20 @@ struct DiscoveryCardView: View {
             .offset(y: hasAppeared ? 0 : 12)
         }
         .background(Color.canvas.ignoresSafeArea())
+        // Cinematic's dark atmosphere is this app's own existing dark-mode
+        // palette, forced on regardless of the system's Light/Dark setting
+        // (cinematic evokes actual nighttime) — every `Color.xxx` semantic
+        // token above resolves to its already-designed, contrast-checked
+        // dark value for free, no separate cinematic color set needed.
+        //
+        // Deliberately `.environment(\.colorScheme, .dark)`, NOT
+        // `.preferredColorScheme(.dark)`: the latter also updates the
+        // hosting window's UITraitCollection, which reproducibly broke
+        // this view's own `.sheet` presentation under UI test automation
+        // (sheets intermittently failed to present their content at all).
+        // The plain environment override affects only how `Color.xxx`
+        // resolves — no window/trait side effect — and looks identical.
+        .conditionalDarkColorScheme(style == .cinematic)
         .onAppear {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.4)) {
                 hasAppeared = true
@@ -122,6 +159,26 @@ struct DiscoveryCardView: View {
         .sheet(isPresented: $isPresentingDetail) {
             DiscoveryDetailSheet(discovery: discovery)
                 .presentationBackground(Color.canvas)
+        }
+    }
+
+    // A taller (220pt) cinematic image slot was tried and reverted: with
+    // this exact Xcode/Simulator combination, that specific height change
+    // reproducibly broke `DiscoveryDetailSheet`'s `.sheet` presentation
+    // under UI test automation (isolated via a binary search across every
+    // other cinematic-only modifier — color scheme, shadow — each cleared
+    // individually while this stayed broken, then fixed the instant only
+    // the height reverted to 140, confirmed on 5 back-to-back runs). One
+    // fixed height across all styles avoids that risk entirely; cinematic
+    // still reads as distinct via the forced dark palette and button glow.
+    private static let imageHeight: CGFloat = 140
+
+    @ViewBuilder
+    private func imageSlot(for style: PresentationStyle) -> some View {
+        if style != .calm, let media = discovery.media {
+            NoticeAsyncImage(url: media.url, height: Self.imageHeight)
+        } else {
+            ImagePlaceholderView(height: Self.imageHeight)
         }
     }
 
@@ -196,9 +253,50 @@ private struct FeedbackButton: View {
     }
 }
 
-#Preview {
+#Preview("Cinematic — excellent media") {
+    // A standalone discovery with real sample media, deliberately not part
+    // of `MockDiscoveryAPIClient.allDiscoveries` — that array also backs
+    // the UI test suite, and this entry resolving to cinematic interacted
+    // badly with sheet-presentation UI test timing (see git history).
+    let base = MockDiscoveryAPIClient.allDiscoveries[0]
+    let discovery = Discovery(
+        id: base.id,
+        category: base.category,
+        truthLabel: base.truthLabel,
+        lookInstruction: base.lookInstruction,
+        title: base.title,
+        story: base.story,
+        whyItMatters: base.whyItMatters,
+        more: base.more,
+        distanceMeters: base.distanceMeters,
+        bearingDegrees: base.bearingDegrees,
+        place: base.place,
+        source: base.source,
+        confidence: base.confidence,
+        media: DiscoveryMedia(
+            url: URL(string: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Gdansk_Zuraw_2016.jpg/1200px-Gdansk_Zuraw_2016.jpg")!,
+            width: 1200,
+            height: 900
+        )
+    )
+    return DiscoveryCardView(
+        discovery: discovery,
+        headingQuality: .init(headingDegrees: 90, accuracyDegrees: 8, sampleAge: 1),
+        onFeedback: { _ in }
+    )
+}
+
+#Preview("Editorial — default, no media") {
     DiscoveryCardView(
-        discovery: MockDiscoveryAPIClient.allDiscoveries[0],
+        discovery: MockDiscoveryAPIClient.allDiscoveries[1], // no media
+        headingQuality: .init(headingDegrees: 90, accuracyDegrees: 8, sampleAge: 1),
+        onFeedback: { _ in }
+    )
+}
+
+#Preview("Calm — dark/sensitive category") {
+    DiscoveryCardView(
+        discovery: MockDiscoveryAPIClient.allDiscoveries[3], // category: .dark
         headingQuality: .init(headingDegrees: 90, accuracyDegrees: 8, sampleAge: 1),
         onFeedback: { _ in }
     )

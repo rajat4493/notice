@@ -34,6 +34,17 @@ struct AreaFact: Codable, Equatable, Sendable {
     let source: DiscoverySource
 }
 
+/// A real, sourced thumbnail — never fabricated, never AI-generated, and
+/// never written by the model server-side (see `backend/src/discoverService.ts`).
+/// Optional: most discoveries won't have one. `PresentationStyle.resolve`
+/// treats its presence/size as one of the (local, free) signals for
+/// choosing a discovery's presentation style.
+struct DiscoveryMedia: Codable, Equatable, Sendable {
+    let url: URL
+    let width: Int
+    let height: Int
+}
+
 /// The app's strict domain model for a discovery, distinct from the API DTO.
 /// Constructed only via a validating conversion from `DiscoveryDTO` so the
 /// rest of the app can rely on well-formed data.
@@ -51,4 +62,5 @@ struct Discovery: Codable, Identifiable, Equatable, Sendable {
     let place: DiscoveryPlace
     let source: DiscoverySource
     let confidence: Confidence
+    let media: DiscoveryMedia?
 }

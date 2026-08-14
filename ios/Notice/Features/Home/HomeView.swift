@@ -6,6 +6,9 @@ import SwiftUI
 /// visually with the primary action.
 struct HomeView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showingSettings = false
     @State private var showingInterests = false
     @State private var isWalking = false
@@ -17,6 +20,16 @@ struct HomeView: View {
     /// requests location during an active walk, never proactively — so it
     /// falls back to just the city.
     private var areaName: String { environment.settings.lastKnownAreaName ?? "Gdańsk" }
+
+    /// Home has no `Discovery` to resolve a style from, so it gets a
+    /// simpler two-way check (see `docs/PRESENTATION_SYSTEM.md`): the
+    /// accessibility override still wins outright, then it's just "is it
+    /// night" — no distinct "calm" Home layout exists because there's
+    /// nothing here rich enough to need restraining beyond that override.
+    private var isNightCinematic: Bool {
+        guard !reduceMotion, !reduceTransparency, !dynamicTypeSize.isAccessibilitySize else { return false }
+        return NightHours.isNight()
+    }
 
     var body: some View {
         ZStack {
@@ -87,6 +100,15 @@ struct HomeView: View {
                 environment.refreshSettings()
             })
         }
+        // Night-cinematic: this app's own existing dark-mode palette,
+        // forced on regardless of system appearance, exactly like
+        // `DiscoveryCardView` — same screen, same illustrations, same
+        // "Start Noticing" control, just the atmosphere shifts after dark.
+        // See `ConditionalDarkColorScheme` for why this isn't
+        // `.preferredColorScheme` — that modifier's window/trait side
+        // effect reproducibly broke sheet presentation elsewhere in the
+        // app (DiscoveryCardView) under UI test automation.
+        .conditionalDarkColorScheme(isNightCinematic)
     }
 
     private var locationLine: String { areaName }

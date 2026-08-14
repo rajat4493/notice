@@ -47,6 +47,18 @@ export const PlaceSchema = z.object({
 });
 export type Place = z.infer<typeof PlaceSchema>;
 
+// A real, sourced thumbnail — never fabricated, never AI-generated, and
+// never written by the model (see `discoverService.ts`: attached
+// server-side from the candidate exactly like `source`/`place`). Optional:
+// most discoveries won't have one, and the client's presentation-style
+// resolution treats that as a normal, expected case, not an error.
+export const MediaSchema = z.object({
+  url: z.string().url(),
+  width: z.number().int().min(1),
+  height: z.number().int().min(1),
+});
+export type Media = z.infer<typeof MediaSchema>;
+
 export const DiscoverySchema = z.object({
   id: z.string().min(1),
   category: CategorySchema,
@@ -61,6 +73,7 @@ export const DiscoverySchema = z.object({
   place: PlaceSchema,
   source: SourceSchema,
   confidence: ConfidenceSchema,
+  media: MediaSchema.optional(),
 });
 export type Discovery = z.infer<typeof DiscoverySchema>;
 

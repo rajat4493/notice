@@ -177,6 +177,7 @@ export async function handleDiscover(
       publisher: chosen.sourcePublisher,
     },
     confidence: selection.confidence ?? "medium",
+    media: chosen.media,
   };
 
   const parsedDiscovery = DiscoverySchema.safeParse(discoveryCandidate);
@@ -284,5 +285,6 @@ function templatedDiscovery(candidate: ScoredCandidate): unknown {
       publisher: candidate.sourcePublisher,
     },
     confidence: candidate.distanceMeters < 150 ? "high" : "medium",
+    media: candidate.media,
   };
 }

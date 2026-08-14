@@ -66,6 +66,75 @@ const obviousMatch: Candidate = {
   isLegend: false,
 };
 
+describe("handleDiscover — media", () => {
+  it("carries a candidate's media through the fast (templated) path", async () => {
+    const withMedia: Candidate = {
+      ...obviousMatch,
+      media: { url: "https://upload.wikimedia.org/thumb.jpg", width: 1200, height: 900 },
+    };
+
+    const { response } = await handleDiscover(request, {
+      config: { ...baseConfig, openAiApiKey: "test-key" },
+      candidateSources: [sourceWith([withMedia])],
+      cache: new TtlCache<Discovery[]>(60_000),
+      fetchImpl: async () => {
+        throw new Error("should stay on the fast path");
+      },
+    });
+
+    expect(response.status).toBe("found");
+    if (response.status === "found") {
+      expect(response.discovery.media).toEqual({
+        url: "https://upload.wikimedia.org/thumb.jpg",
+        width: 1200,
+        height: 900,
+      });
+    }
+  });
+
+  it("carries a candidate's media through the full model path, untouched by the model", async () => {
+    const withMedia: Candidate = {
+      ...goodCandidate,
+      media: { url: "https://upload.wikimedia.org/crane.jpg", width: 1600, height: 1200 },
+    };
+    const fetchImpl = async () =>
+      new Response(
+        JSON.stringify({
+          output_text: JSON.stringify({ selectedCandidateId: withMedia.id, title: "A vivid hook" }),
+        }),
+        { status: 200 },
+      );
+
+    const { response } = await handleDiscover(request, {
+      config: { ...baseConfig, openAiApiKey: "test-key" },
+      candidateSources: [sourceWith([withMedia])],
+      cache: new TtlCache<Discovery[]>(60_000),
+      fetchImpl,
+    });
+
+    expect(response.status).toBe("found");
+    if (response.status === "found") {
+      expect(response.discovery.media?.url).toBe("https://upload.wikimedia.org/crane.jpg");
+    }
+  });
+
+  it("leaves media undefined when the candidate has none", async () => {
+    const { response } = await handleDiscover(request, {
+      config: { ...baseConfig, openAiApiKey: "test-key" },
+      candidateSources: [sourceWith([obviousMatch])],
+      cache: new TtlCache<Discovery[]>(60_000),
+      fetchImpl: async () => {
+        throw new Error("should stay on the fast path");
+      },
+    });
+
+    expect(response.status).toBe("found");
+    if (response.status === "found") {
+      expect(response.discovery.media).toBeUndefined();
+    }
+  });
+});
+
 describe("handleDiscover", () => {
   it("uses the fast path (no model call) for an obvious, strong nearby match", async () => {
     const fetchImpl = async (): Promise<Response> => {

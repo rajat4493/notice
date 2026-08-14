@@ -92,7 +92,14 @@ final class MockDiscoveryAPIClient: DiscoveryAPIClient, @unchecked Sendable {
                 url: URL(string: "https://nmm.pl/en/gdansk-crane/")!,
                 publisher: "National Maritime Museum, Gdańsk"
             ),
-            confidence: .high
+            confidence: .high,
+            // Deliberately no media here: this array backs the UI test
+            // suite's mock API client (`-UITestMode found`), and the
+            // presentation-style resolver would otherwise turn this specific
+            // entry cinematic (real sample media lives only in
+            // `DiscoveryCardView`'s own preview, decoupled from this
+            // shared fixture — see its "Cinematic" #Preview).
+            media: nil
         ),
         Discovery(
             id: "wd-Q2749-history",
@@ -111,7 +118,8 @@ final class MockDiscoveryAPIClient: DiscoveryAPIClient, @unchecked Sendable {
                 url: URL(string: "https://muzeum1939.pl/en")!,
                 publisher: "Museum of the Second World War"
             ),
-            confidence: .high
+            confidence: .high,
+            media: nil
         ),
         Discovery(
             id: "wd-Q9231-strange",
@@ -130,7 +138,8 @@ final class MockDiscoveryAPIClient: DiscoveryAPIClient, @unchecked Sendable {
                 url: URL(string: "https://muzeumbursztynu.pl/en/")!,
                 publisher: "Amber Museum, Gdańsk"
             ),
-            confidence: .medium
+            confidence: .medium,
+            media: nil
         ),
         Discovery(
             id: "wd-Q5521-dark",
@@ -149,7 +158,8 @@ final class MockDiscoveryAPIClient: DiscoveryAPIClient, @unchecked Sendable {
                 url: URL(string: "https://muzeumgdansk.pl/en/branches/amber-museum/")!,
                 publisher: "Gdańsk Museum"
             ),
-            confidence: .medium
+            confidence: .medium,
+            media: nil
         ),
         Discovery(
             id: "wd-Q7788-dark-legend",
@@ -168,7 +178,8 @@ final class MockDiscoveryAPIClient: DiscoveryAPIClient, @unchecked Sendable {
                 url: URL(string: "https://www.gdansk.pl/en/legends")!,
                 publisher: "City of Gdańsk"
             ),
-            confidence: .low
+            confidence: .low,
+            media: nil
         ),
     ]
 }

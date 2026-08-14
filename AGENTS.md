@@ -2,6 +2,8 @@
 
 Authoritative spec: `../HeadsUp_BUILD_BRIEF.md` (one level up from this file, at the repo checkout root the brief was handed from). Treat it as the source of truth for product scope, visual system, API contract, and Definition of Done.
 
+Also locked: `docs/PRESENTATION_SYSTEM.md` — the editorial/cinematic/calm adaptive presentation system. Do not reopen or rescope without explicit user approval.
+
 ## Non-negotiables
 
 - Never place, print, log, or request the `OPENAI_API_KEY` (or any secret) inside `ios/`. It belongs only in `backend/`'s environment (see `backend/.env.example`).

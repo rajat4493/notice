@@ -37,6 +37,12 @@ struct AreaFactDTO: Codable {
     let sourcePublisher: String
 }
 
+struct MediaDTO: Codable {
+    let url: String
+    let width: Int
+    let height: Int
+}
+
 struct DiscoveryDTO: Codable {
     let id: String
     let category: String
@@ -51,6 +57,7 @@ struct DiscoveryDTO: Codable {
     let place: PlaceDTO
     let source: SourceDTO
     let confidence: String
+    let media: MediaDTO?
 }
 
 /// Root response envelope. `status` discriminates between the three shapes
@@ -141,7 +148,16 @@ enum DiscoveryMapper {
             bearingDegrees: dto.bearingDegrees,
             place: DiscoveryPlace(name: dto.place.name, latitude: dto.place.latitude, longitude: dto.place.longitude),
             source: DiscoverySource(title: dto.source.title, url: sourceURL, publisher: dto.source.publisher),
-            confidence: confidence
+            confidence: confidence,
+            media: map(dto.media)
         )
+    }
+
+    /// Best-effort, same reasoning as the areaFact mapper above: a
+    /// malformed media URL just means no media, never a decode failure for
+    /// the whole discovery.
+    static func map(_ dto: MediaDTO?) -> DiscoveryMedia? {
+        guard let dto, let url = URL(string: dto.url), dto.width > 0, dto.height > 0 else { return nil }
+        return DiscoveryMedia(url: url, width: dto.width, height: dto.height)
     }
 }

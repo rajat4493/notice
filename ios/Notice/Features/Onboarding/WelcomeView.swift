@@ -5,8 +5,16 @@ import SwiftUI
 /// Gdańsk horizon with a figure looking outward, and a single "Begin" CTA.
 struct WelcomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let onBegin: () -> Void
+
+    /// See `HomeView.isNightCinematic` — same reasoning, same two-way check.
+    private var isNightCinematic: Bool {
+        guard !reduceMotion, !reduceTransparency, !dynamicTypeSize.isAccessibilitySize else { return false }
+        return NightHours.isNight()
+    }
 
     var body: some View {
         VStack(spacing: NoticeSpacing.lg) {
@@ -44,6 +52,8 @@ struct WelcomeView: View {
         .padding(.vertical, NoticeSpacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.canvas.ignoresSafeArea())
+        // See `ConditionalDarkColorScheme` for why not `.preferredColorScheme`.
+        .conditionalDarkColorScheme(isNightCinematic)
     }
 }
 
