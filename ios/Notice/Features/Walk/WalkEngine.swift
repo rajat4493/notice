@@ -129,33 +129,41 @@ final class WalkEngine {
     // MARK: - Scene phase
 
     /// Called from `WalkView` on every scene-phase change. Only acts while
-    /// a search is actually in flight (`.locating`/`.searching`) — if a
-    /// discovery/empty/error card is already on screen, backgrounding just
-    /// backgrounds it normally, nothing to extend.
+    /// a network request is actually in flight (`.searching`) — deliberately
+    /// **not** `.locating`: that state is waiting on a GPS fix from a
+    /// regular (non-background-mode) `CLLocationManager`, which iOS pauses
+    /// almost immediately once backgrounded without a background-location
+    /// entitlement this app intentionally doesn't request (see
+    /// `docs/PRESENTATION_SYSTEM.md`'s sibling doc on `BackgroundDiscoveryMonitor`
+    /// for why). Extending for `.locating` would just burn the ~30s budget
+    /// waiting for a fix that likely never arrives. If a discovery/empty/
+    /// error card is already on screen, backgrounding just backgrounds it
+    /// normally, nothing to extend.
     func handleScenePhaseChange(isBackground: Bool) {
         isBackgrounded = isBackground
         guard isBackground else {
             endBackgroundTaskIfNeeded()
             return
         }
-        guard isActivelySearching else { return }
+        guard case .searching = state else { return }
         beginBackgroundTaskIfNeeded()
-    }
-
-    private var isActivelySearching: Bool {
-        switch state {
-        case .locating, .searching: true
-        default: false
-        }
     }
 
     private func beginBackgroundTaskIfNeeded() {
         guard backgroundTaskId == .invalid else { return }
         backgroundTaskId = backgroundTaskManager.beginTask { [weak self] in
-            // Expiration handler: iOS ran out of patience (~30s). End
-            // cleanly rather than getting force-terminated for overrunning.
+            // Expiration handler: iOS ran out of patience (~30s) and is
+            // watching for `endBackgroundTask` to be called essentially
+            // immediately — UIKit invokes this on the main thread, so
+            // `MainActor.assumeIsolated` ends it synchronously right here.
+            // The previous `Task { @MainActor in ... }` version added a
+            // scheduling hop that, on a real device, sometimes didn't run
+            // before iOS's own "still not ended" watchdog fired (visible as
+            // a console warning and a real risk of the app being killed).
             guard let self else { return }
-            Task { @MainActor in self.endBackgroundTaskIfNeeded() }
+            MainActor.assumeIsolated {
+                self.endBackgroundTaskIfNeeded()
+            }
         }
     }
 

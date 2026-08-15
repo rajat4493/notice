@@ -11,11 +11,12 @@ final class WalkEngineTests: XCTestCase {
     }
 
     private func makeEngineWithMocks(
-        behavior: MockDiscoveryAPIClient.Behavior = .alwaysFound
+        behavior: MockDiscoveryAPIClient.Behavior = .alwaysFound,
+        artificialDelaySeconds: Double = 0
     ) -> (WalkEngine, MockLocationProvider, PersistenceStore, MockNotificationScheduler, MockBackgroundTaskManager) {
         let location = MockLocationProvider(initialAuthorization: .whenInUseAuthorized)
         let store = PersistenceStore.inMemory()
-        let api = MockDiscoveryAPIClient(behavior: behavior, artificialDelaySeconds: 0)
+        let api = MockDiscoveryAPIClient(behavior: behavior, artificialDelaySeconds: artificialDelaySeconds)
         let scheduler = MockNotificationScheduler()
         let backgroundTaskManager = MockBackgroundTaskManager()
         let engine = WalkEngine(
@@ -135,14 +136,37 @@ final class WalkEngineTests: XCTestCase {
     // MARK: - Backgrounded mid-search
 
     func testBackgroundingDuringSearchBeginsABackgroundTask() async {
-        let (engine, location, _, _, backgroundTaskManager) = makeEngineWithMocks(behavior: .alwaysFound)
+        // A small artificial delay so there's a real window to observe
+        // `.searching` before it resolves — the background-task extension
+        // is deliberately gated on `.searching` specifically (a network
+        // call in flight), not `.locating` (waiting on a GPS fix, which
+        // regular non-background-mode CoreLocation won't deliver once
+        // actually backgrounded) — see `WalkEngine.handleScenePhaseChange`.
+        let (engine, location, _, _, backgroundTaskManager) = makeEngineWithMocks(
+            behavior: .alwaysFound,
+            artificialDelaySeconds: 0.3
+        )
+        engine.startWalk(interests: [.history])
+        await waitForState(engine) { if case .locating = $0 { return true }; return false }
+        location.simulate(latitude: MockLocationProvider.defaultStart.latitude, longitude: MockLocationProvider.defaultStart.longitude)
+        await waitForState(engine) { if case .searching = $0 { return true }; return false }
+
+        engine.handleScenePhaseChange(isBackground: true)
+
+        XCTAssertEqual(backgroundTaskManager.beginCount, 1)
+    }
+
+    func testDoesNotBeginBackgroundTaskWhileOnlyLocating() async {
+        // `.locating` (no fix simulated yet, so it never progresses to
+        // `.searching`) deliberately does not begin a background task —
+        // see the doc comment on `WalkEngine.handleScenePhaseChange`.
+        let (engine, _, _, _, backgroundTaskManager) = makeEngineWithMocks(behavior: .alwaysFound)
         engine.startWalk(interests: [.history])
         await waitForState(engine) { if case .locating = $0 { return true }; return false }
 
         engine.handleScenePhaseChange(isBackground: true)
 
-        XCTAssertEqual(backgroundTaskManager.beginCount, 1)
-        _ = location // silence unused-variable warning; not needed further in this test
+        XCTAssertEqual(backgroundTaskManager.beginCount, 0)
     }
 
     func testDoesNotBeginBackgroundTaskWhenNotActivelySearching() {
@@ -180,17 +204,20 @@ final class WalkEngineTests: XCTestCase {
     }
 
     func testReturningToForegroundEndsAPendingBackgroundTask() async {
-        let (engine, location, _, _, backgroundTaskManager) = makeEngineWithMocks(behavior: .alwaysFound)
+        let (engine, location, _, _, backgroundTaskManager) = makeEngineWithMocks(
+            behavior: .alwaysFound,
+            artificialDelaySeconds: 0.3
+        )
         engine.startWalk(interests: [.history])
         await waitForState(engine) { if case .locating = $0 { return true }; return false }
+        location.simulate(latitude: MockLocationProvider.defaultStart.latitude, longitude: MockLocationProvider.defaultStart.longitude)
+        await waitForState(engine) { if case .searching = $0 { return true }; return false }
 
         engine.handleScenePhaseChange(isBackground: true)
         XCTAssertEqual(backgroundTaskManager.beginCount, 1)
 
         engine.handleScenePhaseChange(isBackground: false)
         XCTAssertEqual(backgroundTaskManager.endCount, 1)
-
-        _ = location
     }
 
     private func waitForCondition(
