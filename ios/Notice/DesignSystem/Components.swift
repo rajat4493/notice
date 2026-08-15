@@ -9,10 +9,7 @@ struct SurfaceCard<Content: View>: View {
     var body: some View {
         content
             .padding(NoticeSpacing.lg)
-            .background(
-                RoundedRectangle(cornerRadius: NoticeSpacing.surfaceCornerRadius, style: .continuous)
-                    .fill(Color.surface)
-            )
+            .glassSurface()
     }
 }
 

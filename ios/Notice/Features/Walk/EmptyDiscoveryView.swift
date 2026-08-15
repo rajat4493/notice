@@ -76,7 +76,7 @@ struct EmptyDiscoveryView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(NoticeSpacing.sm)
-            .background(Color.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .glassSurface(cornerRadius: 16)
         }
         .buttonStyle(.plain)
         .accessibilityLabel("While you're here: \(fact.text)")

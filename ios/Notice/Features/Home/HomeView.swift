@@ -33,7 +33,7 @@ struct HomeView: View {
 
     var body: some View {
         ZStack {
-            Color.canvas.ignoresSafeArea()
+            AmbientBackground().ignoresSafeArea()
 
             VStack(spacing: NoticeSpacing.lg) {
                 HStack {
@@ -84,6 +84,7 @@ struct HomeView: View {
                 StartNoticingPortal {
                     isWalking = true
                 }
+                .padding(.horizontal, NoticeSpacing.pageHorizontal)
             }
             .padding(.vertical, NoticeSpacing.lg)
         }

@@ -130,7 +130,7 @@ struct DiscoveryCardView: View {
             .opacity(hasAppeared ? 1 : 0)
             .offset(y: hasAppeared ? 0 : 12)
         }
-        .background(Color.canvas.ignoresSafeArea())
+        .background(AmbientBackground().ignoresSafeArea())
         // Cinematic's dark atmosphere is this app's own existing dark-mode
         // palette, forced on regardless of the system's Light/Dark setting
         // (cinematic evokes actual nighttime) — every `Color.xxx` semantic

@@ -59,7 +59,9 @@
 		9EFCBE3A221ED3C49BCC0328 /* DiscoveryAPIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 458C06DBC2262D8221517D90 /* DiscoveryAPIClient.swift */; };
 		9F7F7B0E4E33E9BF8FDC0C89 /* StartNoticingPortal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70E9CF1CD31F8E47736D16E6 /* StartNoticingPortal.swift */; };
 		A092B30B35D9E6086373F950 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8946D767414985D10373D886 /* SettingsView.swift */; };
+		A807990781F2054E677C4EE1 /* GlassSurface.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6EE8F55DD676F6BD30D8F12 /* GlassSurface.swift */; };
 		AD50F9C8FBEAA2112539DEBC /* NoticeAppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC9613A0BF1B68C97BD7535 /* NoticeAppDelegate.swift */; };
+		B84C81E7191F47ED7E7A7B0E /* AmbientBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0D8A049F2EDC00D37ED337E /* AmbientBackground.swift */; };
 		C2778398C9D83FB490CB985A /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E0F0C689F8EB9440AD9AEF0 /* Models.swift */; };
 		C3D330FDC4F36FB97446CD0E /* WalkState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76919413759154C93651C93B /* WalkState.swift */; };
 		C5D5A1AABE15005111F9EC80 /* DiscoveryDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4E3968D62948B2884E8AAC0 /* DiscoveryDetailSheet.swift */; };
@@ -157,6 +159,7 @@
 		B48AEA034F9650A75F734646 /* SettingsInterestsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsInterestsSheet.swift; sourceTree = "<group>"; };
 		BAD37CCD91E7B53E336F7DC9 /* EmptyDiscoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyDiscoveryView.swift; sourceTree = "<group>"; };
 		BAF5C6801D78BB4CCE9D7E47 /* SafariView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariView.swift; sourceTree = "<group>"; };
+		C0D8A049F2EDC00D37ED337E /* AmbientBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AmbientBackground.swift; sourceTree = "<group>"; };
 		CAA843666A58605E6FDBA4DB /* CoreLocationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreLocationProvider.swift; sourceTree = "<group>"; };
 		CDF947719AF1C9EE34D1AD44 /* WalkErrorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkErrorView.swift; sourceTree = "<group>"; };
 		CFA98924CF5DC7EC11571DF5 /* BrokenSignalMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrokenSignalMark.swift; sourceTree = "<group>"; };
@@ -172,6 +175,7 @@
 		F4F0BCFFE843C3997EFBED95 /* PersistenceStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceStoreTests.swift; sourceTree = "<group>"; };
 		F5D5B1F3E2569ACB196F2C61 /* PresentationStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PresentationStyle.swift; sourceTree = "<group>"; };
 		F61E40384B20C33DBB251F45 /* NoticeTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NoticeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F6EE8F55DD676F6BD30D8F12 /* GlassSurface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlassSurface.swift; sourceTree = "<group>"; };
 		FEE2859AE7ED886DBEB7A03F /* Discovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Discovery.swift; sourceTree = "<group>"; };
 		FF863395A3124F2AD7844422 /* WalkingPathView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkingPathView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -379,10 +383,12 @@
 		B4F4A35A0943B6791145E574 /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
+				C0D8A049F2EDC00D37ED337E /* AmbientBackground.swift */,
 				2336D5609B235D2DC4F1E6E6 /* Buttons.swift */,
 				4AF2C766955FD747FD265644 /* Color+Notice.swift */,
 				A7949E1C7A969D2A2C215624 /* Components.swift */,
 				3BE9FFAF3B311C5D54CED111 /* ConditionalDarkColorScheme.swift */,
+				F6EE8F55DD676F6BD30D8F12 /* GlassSurface.swift */,
 				AD13A03D50B2A3345C135D08 /* Spacing.swift */,
 				450FE87F27BB471D1A06744B /* Typography.swift */,
 				A548CD9BECB0ED004C131471 /* Illustrations */,
@@ -578,6 +584,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				21869B19D569C549EE3BA6F5 /* APIConfig.swift in Sources */,
+				B84C81E7191F47ED7E7A7B0E /* AmbientBackground.swift in Sources */,
 				F5DCC8D0FFA7A7E28ED46A5C /* AppEnvironment.swift in Sources */,
 				742D4BA3C8C7B469C6937AA5 /* AreaNameResolver.swift in Sources */,
 				80A3AE943FDC6727D9E020F8 /* BackgroundDiscoveryMonitor.swift in Sources */,
@@ -601,6 +608,7 @@
 				0431D19B24180D2241CFD059 /* EmptyDiscoveryView.swift in Sources */,
 				15F656C202ABBB3AB9561FBA /* Enums.swift in Sources */,
 				E67A0B7E90D4F9FE2D44DD3B /* GdanskHorizonView.swift in Sources */,
+				A807990781F2054E677C4EE1 /* GlassSurface.swift in Sources */,
 				4FE8469AD8A2556D89024106 /* HeadingSmoother.swift in Sources */,
 				9E5E278EE874BB7CF5DCAE15 /* HomeView.swift in Sources */,
 				9EBEF4C1F3BAEE9E8E90CB95 /* ImagePlaceholderView.swift in Sources */,

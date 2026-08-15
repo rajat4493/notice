@@ -26,7 +26,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Choose what's worth interrupting your walk for.")
                 }
-                .listRowBackground(Color.surface)
+                .listRowBackground(GlassListRowBackground())
 
                 Section {
                     Button {
@@ -39,7 +39,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Location")
                 }
-                .listRowBackground(Color.surface)
+                .listRowBackground(GlassListRowBackground())
 
                 Section {
                     Toggle(isOn: backgroundNoticingBinding) {
@@ -51,7 +51,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Off by default. When on, Notice checks occasionally as you move around and can notify you about something nearby, even with the app closed — a step up from \"only while actively walking.\"")
                 }
-                .listRowBackground(Color.surface)
+                .listRowBackground(GlassListRowBackground())
 
                 Section {
                     VStack(alignment: .leading, spacing: NoticeSpacing.sm) {
@@ -80,7 +80,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Privacy")
                 }
-                .listRowBackground(Color.surface)
+                .listRowBackground(GlassListRowBackground())
 
                 Section {
                     HStack {
@@ -90,7 +90,7 @@ struct SettingsView: View {
                             .foregroundStyle(Color.inkSecondary)
                     }
                 }
-                .listRowBackground(Color.surface)
+                .listRowBackground(GlassListRowBackground())
 
                 #if DEBUG
                 Section {
@@ -102,11 +102,11 @@ struct SettingsView: View {
                 } footer: {
                     Text("Bypasses location/search entirely — tests only whether notification delivery itself works. Requests notification permission the first time.")
                 }
-                .listRowBackground(Color.surface)
+                .listRowBackground(GlassListRowBackground())
                 #endif
             }
             .scrollContentBackground(.hidden)
-            .background(Color.canvas.ignoresSafeArea())
+            .background(AmbientBackground().ignoresSafeArea())
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

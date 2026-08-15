@@ -26,9 +26,9 @@ enum NoticeSpacing {
     /// Diameter of the circular compass/bearing indicator on the Discovery card.
     static let compassIndicatorDiameter: CGFloat = 104
 
-    /// Dimensions of Home's "Start Noticing" portal control.
-    static let portalWidth: CGFloat = 168
-    static let portalHeight: CGFloat = 204
+    /// Height of Home's "Start Noticing" control — a wide capsule, taller
+    /// than a standard button but not a tall oblong shape.
+    static let portalHeight: CGFloat = 72
 
     /// Standard height for small line-art illustrations used above headlines
     /// (Home, Searching, Empty, Error). Welcome's illustration reads larger

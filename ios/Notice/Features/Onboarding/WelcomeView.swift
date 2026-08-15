@@ -48,7 +48,7 @@ struct WelcomeView: View {
         }
         .padding(.vertical, NoticeSpacing.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.canvas.ignoresSafeArea())
+        .background(AmbientBackground().ignoresSafeArea())
         // See `ConditionalDarkColorScheme` for why not `.preferredColorScheme`.
         .conditionalDarkColorScheme(isNightCinematic)
     }

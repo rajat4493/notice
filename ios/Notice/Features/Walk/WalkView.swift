@@ -11,7 +11,7 @@ struct WalkView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                Color.canvas.ignoresSafeArea()
+                AmbientBackground().ignoresSafeArea()
                 content
             }
             .toolbar {
