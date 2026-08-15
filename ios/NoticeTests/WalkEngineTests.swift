@@ -194,6 +194,25 @@ final class WalkEngineTests: XCTestCase {
         XCTAssertEqual(backgroundTaskManager.beginCount, backgroundTaskManager.endCount)
     }
 
+    func testEmptyWhileBackgroundedSchedulesClosureNotification() async {
+        let (engine, location, _, scheduler, _) = makeEngineWithMocks(behavior: .alwaysNone)
+        await startWalkAndSimulateStart(engine, location, interests: [.history])
+        engine.handleScenePhaseChange(isBackground: true)
+        await waitForState(engine) { if case .empty = $0 { return true }; return false }
+
+        await waitForCondition { !scheduler.scheduledIdentifiers.isEmpty }
+        XCTAssertEqual(scheduler.scheduledIdentifiers.count, 1)
+    }
+
+    func testEmptyWhileForegroundedDoesNotScheduleNotification() async {
+        let (engine, location, _, scheduler, _) = makeEngineWithMocks(behavior: .alwaysNone)
+        await startWalkAndSimulateStart(engine, location, interests: [.history])
+        await waitForState(engine) { if case .empty = $0 { return true }; return false }
+
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(scheduler.scheduledIdentifiers.isEmpty)
+    }
+
     func testFoundWhileForegroundedDoesNotScheduleNotification() async {
         let (engine, location, _, scheduler, _) = makeEngineWithMocks(behavior: .alwaysFound)
         await startWalkAndSimulateStart(engine, location, interests: [.history])

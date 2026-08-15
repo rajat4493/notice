@@ -359,3 +359,15 @@ Applied across the board: `SurfaceCard` (discovery card, area-fact card) now use
 Verified via a temporary XCUITest screenshot tour (Welcome, Home, Settings, discovery card) in both the current dark-mode rendering and light mode — same technique as prior passes, deleted before commit. Note: at the time of testing it was past 20:00 device-local time, so Home/Welcome correctly showed the pre-existing "cinematic" night override (forced dark regardless of system Light/Dark setting) rather than true light-mode editorial — confirmed this is expected/by-design, not a bug, and trusted the semantic-color-token approach to carry correctly into daytime light mode without a dedicated screenshot of that exact combination.
 
 Full suite: 67 unit + 8 UI tests, 0 regressions.
+
+---
+
+## Background notification gap: silent on `.none` outcome (2026-08-15)
+
+Real on-device report, with logs: user started a walk, backgrounded the app mid-search (moved to another app), and — like asking an AI assistant a question and getting notified once the answer is ready, even if the answer is "I don't know" — expected a notification once the search finished. Logs showed the search *did* complete correctly while backgrounded (`discover request resolved, isBackgrounded=true, outcome=none`) and the empty state (with its consolation area fact) was there waiting the next time they opened the app — but no notification fired, so they had no way to know it was done without reopening.
+
+Root cause: `WalkEngine.requestDiscovery`'s background-notification logic only ever fired on `outcome == .found` — the `.none` (empty) branch just set state and returned, even when backgrounded, per the existing "no weak signal" principle (silence when nothing is found). That principle is right for the *foreground* empty state (no need to interrupt with a popup for "nothing here"), but it doesn't hold for the *backgrounded* case — there, silence doesn't mean "appropriately quiet," it means "the user has no idea the search that they started is over."
+
+Fixed by notifying on background completion for the `.none` case too, content proportional to what's actually there: the real area fact's text when one exists (same fact the empty-state UI would have shown, never fabricated), or a plain "Nothing worth interrupting you for nearby right now." line when there truly is nothing to say. Mirrors the `.found` branch's existing isBackgrounded-gated notification, same identifier-per-notification pattern. Tapping a `.none` notification opens the app to Home (no specific discovery to deep-link to, unlike a tapped `.found` notification) — safe no-op, not a crash, since `BackgroundDiscoveryMonitor.discovery(forNotificationId:)` just returns nil for an unrecognized id.
+
+Added two unit tests (`testEmptyWhileBackgroundedSchedulesClosureNotification`, `testEmptyWhileForegroundedDoesNotScheduleNotification`) mirroring the existing `.found` background/foreground pair. Full suite: 69 unit (+2) + 8 UI tests, 0 regressions.

@@ -278,6 +278,24 @@ final class WalkEngine {
             }
         case .none(let message, let retryAfterMeters, let areaFact):
             state = .empty(message: message, retryAfterMeters: retryAfterMeters, areaFact: areaFact)
+            // Mirrors the `.found` case above: if the app is backgrounded,
+            // nobody sees the empty state render, so without this the
+            // search silently finishes and the user has no way to know
+            // it's done short of reopening the app — unlike, say, an AI
+            // assistant that notifies once a background answer is ready
+            // even when the answer amounts to "nothing found." Content
+            // stays proportional to what's actually there: the area fact
+            // when one exists, a plain closure line when there truly is
+            // nothing to say — never fabricated urgency either way.
+            if isBackgrounded {
+                logger.notice("scheduling background-empty notification, hasAreaFact=\(areaFact != nil, privacy: .public)")
+                await notificationScheduler.scheduleDiscoveryNotification(
+                    identifier: "empty-\(UUID().uuidString)",
+                    title: "Notice",
+                    body: areaFact?.text ?? "Nothing worth interrupting you for nearby right now."
+                )
+                logger.notice("notification scheduling call returned")
+            }
         case .failure(let error):
             state = .error(error)
         }
