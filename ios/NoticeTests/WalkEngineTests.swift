@@ -6,11 +6,26 @@ final class WalkEngineTests: XCTestCase {
     private func makeEngine(
         behavior: MockDiscoveryAPIClient.Behavior = .alwaysFound
     ) -> (WalkEngine, MockLocationProvider, PersistenceStore) {
+        let (engine, location, store, _, _) = makeEngineWithMocks(behavior: behavior)
+        return (engine, location, store)
+    }
+
+    private func makeEngineWithMocks(
+        behavior: MockDiscoveryAPIClient.Behavior = .alwaysFound
+    ) -> (WalkEngine, MockLocationProvider, PersistenceStore, MockNotificationScheduler, MockBackgroundTaskManager) {
         let location = MockLocationProvider(initialAuthorization: .whenInUseAuthorized)
         let store = PersistenceStore.inMemory()
         let api = MockDiscoveryAPIClient(behavior: behavior, artificialDelaySeconds: 0)
-        let engine = WalkEngine(locationProvider: location, apiClient: api, persistenceStore: store)
-        return (engine, location, store)
+        let scheduler = MockNotificationScheduler()
+        let backgroundTaskManager = MockBackgroundTaskManager()
+        let engine = WalkEngine(
+            locationProvider: location,
+            apiClient: api,
+            persistenceStore: store,
+            notificationScheduler: scheduler,
+            backgroundTaskManager: backgroundTaskManager
+        )
+        return (engine, location, store, scheduler, backgroundTaskManager)
     }
 
     /// Polls `engine.state` until `predicate` is true or the timeout elapses.
@@ -115,5 +130,77 @@ final class WalkEngineTests: XCTestCase {
             return XCTFail("Expected .discovery state")
         }
         XCTAssertNotEqual(discovery.id, MockDiscoveryAPIClient.allDiscoveries[0].id)
+    }
+
+    // MARK: - Backgrounded mid-search
+
+    func testBackgroundingDuringSearchBeginsABackgroundTask() async {
+        let (engine, location, _, _, backgroundTaskManager) = makeEngineWithMocks(behavior: .alwaysFound)
+        engine.startWalk(interests: [.history])
+        await waitForState(engine) { if case .locating = $0 { return true }; return false }
+
+        engine.handleScenePhaseChange(isBackground: true)
+
+        XCTAssertEqual(backgroundTaskManager.beginCount, 1)
+        _ = location // silence unused-variable warning; not needed further in this test
+    }
+
+    func testDoesNotBeginBackgroundTaskWhenNotActivelySearching() {
+        let (engine, _, _, _, backgroundTaskManager) = makeEngineWithMocks(behavior: .alwaysFound)
+        // Still .idle — no walk started.
+        engine.handleScenePhaseChange(isBackground: true)
+        XCTAssertEqual(backgroundTaskManager.beginCount, 0)
+    }
+
+    func testFoundWhileBackgroundedSchedulesNotificationAndEndsBackgroundTask() async {
+        let (engine, location, _, scheduler, backgroundTaskManager) = makeEngineWithMocks(behavior: .alwaysFound)
+        await startWalkAndSimulateStart(engine, location, interests: [.history])
+        // The mock resolves near-instantly; flip to backgrounded before it
+        // lands isn't reliably raceable in a test, so instead assert the
+        // steady-state outcome: once found, if we'd been backgrounded a
+        // notification would have fired. Simulate that ordering directly.
+        engine.handleScenePhaseChange(isBackground: true)
+        await waitForState(engine) { if case .discovery = $0 { return true }; return false }
+
+        guard case .discovery(let discovery) = engine.state else {
+            return XCTFail("Expected .discovery state")
+        }
+        await waitForCondition { !scheduler.scheduledIdentifiers.isEmpty }
+        XCTAssertEqual(scheduler.scheduledIdentifiers, [discovery.id])
+        XCTAssertEqual(backgroundTaskManager.beginCount, backgroundTaskManager.endCount)
+    }
+
+    func testFoundWhileForegroundedDoesNotScheduleNotification() async {
+        let (engine, location, _, scheduler, _) = makeEngineWithMocks(behavior: .alwaysFound)
+        await startWalkAndSimulateStart(engine, location, interests: [.history])
+        await waitForState(engine) { if case .discovery = $0 { return true }; return false }
+
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        XCTAssertTrue(scheduler.scheduledIdentifiers.isEmpty)
+    }
+
+    func testReturningToForegroundEndsAPendingBackgroundTask() async {
+        let (engine, location, _, _, backgroundTaskManager) = makeEngineWithMocks(behavior: .alwaysFound)
+        engine.startWalk(interests: [.history])
+        await waitForState(engine) { if case .locating = $0 { return true }; return false }
+
+        engine.handleScenePhaseChange(isBackground: true)
+        XCTAssertEqual(backgroundTaskManager.beginCount, 1)
+
+        engine.handleScenePhaseChange(isBackground: false)
+        XCTAssertEqual(backgroundTaskManager.endCount, 1)
+
+        _ = location
+    }
+
+    private func waitForCondition(
+        timeout: TimeInterval = 2,
+        _ predicate: @escaping () -> Bool
+    ) async {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if predicate() { return }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
     }
 }

@@ -20,7 +20,8 @@ final class AppEnvironment {
         locationProvider: LocationProviding,
         apiClient: DiscoveryAPIClient,
         areaNameResolver: AreaNameResolver = MockAreaNameResolver(),
-        notificationScheduler: NotificationScheduling = MockNotificationScheduler()
+        notificationScheduler: NotificationScheduling = MockNotificationScheduler(),
+        backgroundTaskManager: BackgroundTaskManaging = MockBackgroundTaskManager()
     ) {
         self.persistenceStore = persistenceStore
         self.locationProvider = locationProvider
@@ -30,7 +31,9 @@ final class AppEnvironment {
             locationProvider: locationProvider,
             apiClient: apiClient,
             persistenceStore: persistenceStore,
-            areaNameResolver: areaNameResolver
+            areaNameResolver: areaNameResolver,
+            notificationScheduler: notificationScheduler,
+            backgroundTaskManager: backgroundTaskManager
         )
         self.backgroundDiscoveryMonitor = BackgroundDiscoveryMonitor(
             locationProvider: locationProvider,
@@ -64,7 +67,8 @@ final class AppEnvironment {
             locationProvider: locationProvider,
             apiClient: apiClient,
             areaNameResolver: CLGeocoderAreaNameResolver(),
-            notificationScheduler: UNNotificationScheduler()
+            notificationScheduler: UNNotificationScheduler(),
+            backgroundTaskManager: UIKitBackgroundTaskManager()
         )
     }
 

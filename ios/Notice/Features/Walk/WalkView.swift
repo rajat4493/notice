@@ -5,6 +5,7 @@ import UIKit
 /// and cooldown states, all driven by `WalkEngine.state`.
 struct WalkView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.scenePhase) private var scenePhase
     let onDismiss: () -> Void
 
     var body: some View {
@@ -28,6 +29,13 @@ struct WalkView: View {
         }
         .onDisappear {
             environment.walkEngine.stopWalk()
+        }
+        // Backgrounding the app does NOT dismiss this fullScreenCover (so
+        // `.onDisappear` above never fires just from that) — this is the
+        // hook that lets an in-flight search finish and notify instead of
+        // silently continuing where nobody can see it.
+        .onChange(of: scenePhase) { _, newPhase in
+            environment.walkEngine.handleScenePhaseChange(isBackground: newPhase == .background)
         }
     }
 

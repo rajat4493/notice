@@ -255,3 +255,18 @@ New tests: `PresentationStyleTests.swift` (7), `NightHoursTests.swift` (2), `Not
 **Full suite, final state**: backend 50/50; iOS 61 unit + 8 UI tests, 0 failures.
 
 **Not yet deployed**: the backend `media`/`pageimages` change is only local — Render is still running the pre-existing code, so `Discovery.media` is `nil` for every live request until this is pushed and redeployed. Real photos won't appear in the running app until then.
+
+*(Later same day: pushed and redeployed — confirmed live via a real request returning a real Wikimedia thumbnail for Neptune's Fountain.)*
+
+---
+
+## Finish-in-background notification for an in-progress search (2026-08-15)
+
+Distinct from `BackgroundDiscoveryMonitor` (the always-on, SLC-triggered opt-in from earlier) — this is a smaller, no-new-permission addition: if the user backgrounds the app while an *already-started* foreground search (`WalkEngine` in `.locating`/`.searching`) is still in flight, let it finish and notify instead of silently discarding it. Backgrounding a `fullScreenCover`-presented `WalkView` does **not** trigger `.onDisappear` (that only fires on actual dismissal), so the search was already surviving structurally — the two real gaps were that (a) iOS suspends an ordinary foregrounded app within seconds of backgrounding, before an in-flight network call can finish, and (b) even if it did finish, nothing scheduled a notification for a state change nobody could see.
+
+Fixed with:
+- `Services/Background/BackgroundTaskManaging.swift` — thin abstraction over `UIApplication.beginBackgroundTask`/`endBackgroundTask` (the standard ~30s extension, no special entitlement), real + mock implementations, same pattern as `LocationProviding`/`NotificationScheduling`.
+- `WalkEngine` gained `notificationScheduler`/`backgroundTaskManager` dependencies, a `handleScenePhaseChange(isBackground:)` method (extends execution only while actively searching; a no-op if a discovery/empty/error card is already showing), and now schedules a local notification — reusing the same `NotificationScheduling` built for `BackgroundDiscoveryMonitor` — if a search resolves to `.found` while backgrounded. `.none`/`.failure` while backgrounded stay silent, matching the rest of the app's "no weak signal" principle. Notification permission is requested (best-effort, fire-and-forget) at `startWalk()` time — independent of and much lighter than `BackgroundDiscoveryMonitor`'s Always-location opt-in, since this never needs location access beyond what a normal walk already has.
+- `WalkView` reads `\.scenePhase` and forwards background/foreground transitions to the engine.
+
+5 new tests in `WalkEngineTests.swift` covering: background task begins only while actively searching, found-while-backgrounded schedules a notification and ends the task, found-while-foregrounded schedules nothing, returning to foreground ends a still-pending task. Full iOS suite: 66 unit + 8 UI tests, 0 failures — no regressions, and this pass deliberately touched no image heights or color-scheme logic (the two things implicated in the previous session's UI test regression).

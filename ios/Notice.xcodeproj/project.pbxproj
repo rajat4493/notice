@@ -51,6 +51,7 @@
 		89E4A27323FC229C67F6305A /* Buttons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2336D5609B235D2DC4F1E6E6 /* Buttons.swift */; };
 		8D93B77A6B58E52642FD4B44 /* CompassBearingIndicatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A2E6F345836A82F190138A /* CompassBearingIndicatorTests.swift */; };
 		93E0428BC2A86641A4CEC763 /* FirstLaunchFlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D287AAEA370515A99075E50 /* FirstLaunchFlowUITests.swift */; };
+		9AB4E6064E5BB7572D6404BC /* BackgroundTaskManaging.swift in Sources */ = {isa = PBXBuildFile; fileRef = DED6D9D7B9645EB41975C88B /* BackgroundTaskManaging.swift */; };
 		9D180EE06BD5801493C1C8CD /* NoticeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 575B7C079392227505640476 /* NoticeApp.swift */; };
 		9E27831303C50CD190025FF1 /* Spacing.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD13A03D50B2A3345C135D08 /* Spacing.swift */; };
 		9E5E278EE874BB7CF5DCAE15 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A0068C70025A6671A6C87FF /* HomeView.swift */; };
@@ -107,7 +108,7 @@
 		1DF2F7FF97ACE1313FCF28E9 /* URLSessionDiscoveryAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLSessionDiscoveryAPIClient.swift; sourceTree = "<group>"; };
 		2336D5609B235D2DC4F1E6E6 /* Buttons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Buttons.swift; sourceTree = "<group>"; };
 		25ABD3145D8739A7BD5734C4 /* DirectionPhrasing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectionPhrasing.swift; sourceTree = "<group>"; };
-		29BA34DF1B7A21FA9F87F092 /* Notice.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Notice.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		29BA34DF1B7A21FA9F87F092 /* Notice.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Notice.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		301F3CD1B3A091D6D1653170 /* WalkFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkFlowUITests.swift; sourceTree = "<group>"; };
 		3111709790A7ADCA3F63205D /* WalkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkView.swift; sourceTree = "<group>"; };
 		3189BD80F680DA1D57AD1C03 /* MockDiscoveryAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDiscoveryAPIClient.swift; sourceTree = "<group>"; };
@@ -162,6 +163,7 @@
 		D41F4FA949A79AE668A4D63C /* CompassStarMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompassStarMark.swift; sourceTree = "<group>"; };
 		D5965DA5E2F117483B1D56FB /* GdanskHorizonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GdanskHorizonView.swift; sourceTree = "<group>"; };
 		DC4BC22550B6C21E01831967 /* DirectionPhrasingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectionPhrasingTests.swift; sourceTree = "<group>"; };
+		DED6D9D7B9645EB41975C88B /* BackgroundTaskManaging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundTaskManaging.swift; sourceTree = "<group>"; };
 		DF98537842DB9B440B6CEC25 /* DiscoveryDTO.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryDTO.swift; sourceTree = "<group>"; };
 		E2E522CD9AB7A73EFD33186E /* ImagePlaceholderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePlaceholderView.swift; sourceTree = "<group>"; };
 		E993F513CF06667BA0734DAE /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
@@ -347,6 +349,14 @@
 			path = Discovery;
 			sourceTree = "<group>";
 		};
+		A8E4CDF5B8AE4237F66BB968 /* Background */ = {
+			isa = PBXGroup;
+			children = (
+				DED6D9D7B9645EB41975C88B /* BackgroundTaskManaging.swift */,
+			);
+			path = Background;
+			sourceTree = "<group>";
+		};
 		A9C1381D25436CD9C557184B /* NoticeUITests */ = {
 			isa = PBXGroup;
 			children = (
@@ -384,6 +394,7 @@
 			isa = PBXGroup;
 			children = (
 				EBC60C37251AAE6D4070F74C /* API */,
+				A8E4CDF5B8AE4237F66BB968 /* Background */,
 				8E2D88056EBEAE1D73B18739 /* Location */,
 				08A1B5B4CD76369FDCE73754 /* Media */,
 				7DB1D269AAEC64230932A66E /* Notifications */,
@@ -571,6 +582,7 @@
 				742D4BA3C8C7B469C6937AA5 /* AreaNameResolver.swift in Sources */,
 				80A3AE943FDC6727D9E020F8 /* BackgroundDiscoveryMonitor.swift in Sources */,
 				6CF0412542B20F4B183945D1 /* BackgroundNoticingRationaleView.swift in Sources */,
+				9AB4E6064E5BB7572D6404BC /* BackgroundTaskManaging.swift in Sources */,
 				F6238B61B0BE8C52DBD0A5FB /* BrokenSignalMark.swift in Sources */,
 				89E4A27323FC229C67F6305A /* Buttons.swift in Sources */,
 				2FA559F73ED863958D5AE5B9 /* Color+Notice.swift in Sources */,

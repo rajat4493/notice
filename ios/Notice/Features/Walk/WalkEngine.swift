@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Drives the app's core state machine:
 /// `idle -> requestingPermission -> locating -> searching -> discovery | empty | error -> cooldown`
@@ -17,6 +18,8 @@ final class WalkEngine {
     private let apiClient: DiscoveryAPIClient
     private let persistenceStore: PersistenceStore
     private let areaNameResolver: AreaNameResolver
+    private let notificationScheduler: NotificationScheduling
+    private let backgroundTaskManager: BackgroundTaskManaging
 
     private var lastRequestLocation: LocationFix?
     private var lastManualRefresh: Date?
@@ -27,16 +30,27 @@ final class WalkEngine {
     private var headingTask: Task<Void, Never>?
     private var cooldownTask: Task<Void, Never>?
 
+    /// True while the app is backgrounded. Set from `WalkView` via
+    /// `handleScenePhaseChange`. Used only to decide, when the in-flight
+    /// search resolves, whether anyone can actually see the discovery card
+    /// (foreground) or needs a notification instead (backgrounded).
+    private var isBackgrounded = false
+    private var backgroundTaskId: UIBackgroundTaskIdentifier = .invalid
+
     init(
         locationProvider: LocationProviding,
         apiClient: DiscoveryAPIClient,
         persistenceStore: PersistenceStore,
-        areaNameResolver: AreaNameResolver = MockAreaNameResolver()
+        areaNameResolver: AreaNameResolver = MockAreaNameResolver(),
+        notificationScheduler: NotificationScheduling = MockNotificationScheduler(),
+        backgroundTaskManager: BackgroundTaskManaging = MockBackgroundTaskManager()
     ) {
         self.locationProvider = locationProvider
         self.apiClient = apiClient
         self.persistenceStore = persistenceStore
         self.areaNameResolver = areaNameResolver
+        self.notificationScheduler = notificationScheduler
+        self.backgroundTaskManager = backgroundTaskManager
     }
 
     // MARK: - Lifecycle
@@ -44,6 +58,14 @@ final class WalkEngine {
     /// Begins a walk: requests permission if needed, then starts locating
     /// and searching. Safe to call from the Home screen's "Start Noticing".
     func startWalk(interests: Set<Interest>) {
+        // Best-effort, fire-and-forget: if this is the first walk ever, this
+        // is what shows the system notification prompt (must happen while
+        // foregrounded — there's no way to ask once already backgrounded).
+        // A no-op if already answered. Independent of, and much lighter
+        // than, `BackgroundDiscoveryMonitor`'s Always-location opt-in — this
+        // only ever notifies about a search *you already started*.
+        Task { await notificationScheduler.requestAuthorization() }
+
         switch locationProvider.authorizationStatus {
         case .whenInUseAuthorized:
             beginLocating(interests: interests)
@@ -102,6 +124,45 @@ final class WalkEngine {
             return
         }
         Task { await self.requestDiscovery(at: latestLocation, interests: interests) }
+    }
+
+    // MARK: - Scene phase
+
+    /// Called from `WalkView` on every scene-phase change. Only acts while
+    /// a search is actually in flight (`.locating`/`.searching`) — if a
+    /// discovery/empty/error card is already on screen, backgrounding just
+    /// backgrounds it normally, nothing to extend.
+    func handleScenePhaseChange(isBackground: Bool) {
+        isBackgrounded = isBackground
+        guard isBackground else {
+            endBackgroundTaskIfNeeded()
+            return
+        }
+        guard isActivelySearching else { return }
+        beginBackgroundTaskIfNeeded()
+    }
+
+    private var isActivelySearching: Bool {
+        switch state {
+        case .locating, .searching: true
+        default: false
+        }
+    }
+
+    private func beginBackgroundTaskIfNeeded() {
+        guard backgroundTaskId == .invalid else { return }
+        backgroundTaskId = backgroundTaskManager.beginTask { [weak self] in
+            // Expiration handler: iOS ran out of patience (~30s). End
+            // cleanly rather than getting force-terminated for overrunning.
+            guard let self else { return }
+            Task { @MainActor in self.endBackgroundTaskIfNeeded() }
+        }
+    }
+
+    private func endBackgroundTaskIfNeeded() {
+        guard backgroundTaskId != .invalid else { return }
+        backgroundTaskManager.endTask(backgroundTaskId)
+        backgroundTaskId = .invalid
     }
 
     // MARK: - Feedback
@@ -179,12 +240,24 @@ final class WalkEngine {
         switch outcome {
         case .found(let discovery):
             state = .discovery(discovery)
+            // Nobody's looking at the card if the app is backgrounded —
+            // this is the one case the background-task extension above
+            // exists for. "none"/"failure" while backgrounded stay silent,
+            // same "no weak signal" principle as the rest of the app.
+            if isBackgrounded {
+                await notificationScheduler.scheduleDiscoveryNotification(
+                    identifier: discovery.id,
+                    title: "Notice: \(discovery.title)",
+                    body: discovery.lookInstruction
+                )
+            }
         case .none(let message, let retryAfterMeters, let areaFact):
             state = .empty(message: message, retryAfterMeters: retryAfterMeters, areaFact: areaFact)
         case .failure(let error):
             state = .error(error)
         }
 
+        endBackgroundTaskIfNeeded()
         resolveAndPersistAreaName(for: fix)
     }
 
