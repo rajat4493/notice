@@ -53,7 +53,8 @@ struct HomeView: View {
                 Spacer()
 
                 VStack(spacing: NoticeSpacing.md) {
-                    GdanskHorizonView(height: NoticeSpacing.illustrationHeight, lineColor: .highlight, lineOpacity: 0.6)
+                    CompassStarMark(size: 26, color: .highlight)
+                        .padding(.bottom, NoticeSpacing.xs)
 
                     VStack(spacing: NoticeSpacing.xxs) {
                         Text(greetingLine1())

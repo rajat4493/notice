@@ -1,29 +1,45 @@
 import SwiftUI
 
 /// Branded fallback for Discovery's image slot when no sourced lead image is
-/// available (which, for now, is always — see PROGRESS.md: real Wikimedia
-/// images are deferred to a fast-follow). Deliberately not a generic grey
-/// box: a soft tinted surface with the horizon/compass motif centered, so
-/// the "no image" state still reads as an intentional part of the design
-/// language rather than a placeholder.
+/// available (calm never attempts one; editorial/cinematic fall back here on
+/// failure — see `PresentationStyle`). Deliberately quiet: a single thin-line
+/// glyph on a neutral surface, not a saturated color block — see
+/// `docs/PRESENTATION_SYSTEM.md`'s note on the minimalist visual pass this
+/// replaced a busier accent-tinted illustration with.
 struct ImagePlaceholderView: View {
     var height: CGFloat = 148
+    var category: DiscoveryCategory?
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: NoticeSpacing.buttonCornerRadius, style: .continuous)
-                .fill(Color.accent.opacity(0.06))
-            GdanskHorizonView(height: height * 0.32, showStar: true, lineColor: .accent, lineOpacity: 0.4)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: NoticeSpacing.buttonCornerRadius, style: .continuous))
-        .accessibilityHidden(true)
+        RoundedRectangle(cornerRadius: NoticeSpacing.buttonCornerRadius, style: .continuous)
+            .strokeBorder(Color.divider, lineWidth: 1)
+            .background(
+                RoundedRectangle(cornerRadius: NoticeSpacing.buttonCornerRadius, style: .continuous)
+                    .fill(Color.surface)
+            )
+            .overlay {
+                Group {
+                    if let category {
+                        Image(systemName: category.symbolName)
+                            .font(.system(size: 22, weight: .ultraLight))
+                    } else {
+                        CompassStarMark(size: 20, color: .inkSecondary.opacity(0.5))
+                    }
+                }
+                .foregroundStyle(Color.inkSecondary.opacity(0.5))
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .accessibilityHidden(true)
     }
 }
 
 #Preview {
-    ImagePlaceholderView()
-        .padding()
-        .background(Color.canvas)
+    VStack(spacing: 16) {
+        ImagePlaceholderView()
+        ImagePlaceholderView(category: .architecture)
+        ImagePlaceholderView(category: .dark)
+    }
+    .padding()
+    .background(Color.canvas)
 }

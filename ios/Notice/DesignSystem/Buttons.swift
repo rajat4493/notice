@@ -19,17 +19,20 @@ struct PrimaryButtonStyle: ButtonStyle {
     }
 }
 
-/// Secondary button style: outlined, same capsule shape, ink text.
+/// Secondary button style: outlined, same capsule shape, ink text. A
+/// quieter hairline than the primary fill so the primary action stays the
+/// one clearly dominant control — part of the minimalist pass's "fewer
+/// simultaneous strong elements" principle (see `docs/PRESENTATION_SYSTEM.md`).
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(NoticeFont.buttonLabel())
-            .foregroundStyle(Color.inkPrimary)
+            .foregroundStyle(Color.inkPrimary.opacity(0.85))
             .frame(maxWidth: .infinity, minHeight: NoticeSpacing.minTouchTarget)
             .padding(.horizontal, NoticeSpacing.lg)
             .background(
                 Capsule(style: .continuous)
-                    .strokeBorder(Color.divider, lineWidth: 1.5)
+                    .strokeBorder(Color.divider, lineWidth: 1)
             )
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.75), value: configuration.isPressed)
@@ -76,7 +79,10 @@ struct PillButtonStyle: ButtonStyle {
 
 /// Home's distinctive "Start Noticing" portal control: a tall rounded
 /// arch, not a standard capsule — the single most distinctive shape in the
-/// app, intentionally unlike any other button.
+/// app, intentionally unlike any other button. Chrome deliberately quieted
+/// in the minimalist pass — a soft, low halo rather than a strong glow, no
+/// inner highlight ring — so it reads as calm and confident rather than
+/// as a decorative flourish competing with the rest of Home.
 struct PortalButtonStyle: ButtonStyle {
     // `Capsule` always produces a perfect stadium shape (semicircular caps)
     // regardless of aspect ratio.
@@ -84,15 +90,10 @@ struct PortalButtonStyle: ButtonStyle {
         configuration.label
             .frame(width: NoticeSpacing.portalWidth, height: NoticeSpacing.portalHeight)
             .background(
-                ZStack {
-                    Capsule(style: .continuous)
-                        .fill(Color.accent)
-
-                    Capsule(style: .continuous)
-                        .strokeBorder(Color.highlight.opacity(0.75), lineWidth: 1.5)
-                }
+                Capsule(style: .continuous)
+                    .fill(Color.accent)
             )
-            .shadow(color: Color.accent.opacity(0.35), radius: 16, y: 6)
+            .shadow(color: Color.accent.opacity(0.18), radius: 20, y: 8)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.spring(response: 0.3, dampingFraction: 0.75), value: configuration.isPressed)
     }

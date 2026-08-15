@@ -1,6 +1,9 @@
 import Foundation
 import Observation
+import os
 import UIKit
+
+private let logger = Logger(subsystem: "com.headsup.notice", category: "WalkEngine")
 
 /// Drives the app's core state machine:
 /// `idle -> requestingPermission -> locating -> searching -> discovery | empty | error -> cooldown`
@@ -140,12 +143,16 @@ final class WalkEngine {
     /// error card is already on screen, backgrounding just backgrounds it
     /// normally, nothing to extend.
     func handleScenePhaseChange(isBackground: Bool) {
+        logger.notice("scenePhaseChange isBackground=\(isBackground, privacy: .public) currentState=\(self.state.debugKind, privacy: .public)")
         isBackgrounded = isBackground
         guard isBackground else {
             endBackgroundTaskIfNeeded()
             return
         }
-        guard case .searching = state else { return }
+        guard case .searching = state else {
+            logger.notice("not .searching — no background-task extension requested")
+            return
+        }
         beginBackgroundTaskIfNeeded()
     }
 
@@ -161,14 +168,17 @@ final class WalkEngine {
             // before iOS's own "still not ended" watchdog fired (visible as
             // a console warning and a real risk of the app being killed).
             guard let self else { return }
+            logger.error("background task EXPIRED before the search finished — the network request did not complete in time")
             MainActor.assumeIsolated {
                 self.endBackgroundTaskIfNeeded()
             }
         }
+        logger.notice("began background task id=\(self.backgroundTaskId.rawValue, privacy: .public)")
     }
 
     private func endBackgroundTaskIfNeeded() {
         guard backgroundTaskId != .invalid else { return }
+        logger.notice("ending background task id=\(self.backgroundTaskId.rawValue, privacy: .public)")
         backgroundTaskManager.endTask(backgroundTaskId)
         backgroundTaskId = .invalid
     }
@@ -244,7 +254,12 @@ final class WalkEngine {
             desiredReadingSeconds: 25
         )
 
+        logger.notice("discover request started, isBackgrounded=\(self.isBackgrounded, privacy: .public)")
         let outcome = await apiClient.discover(query)
+        // Logged as just the outcome kind, never the discovery's contents
+        // (title/place/coordinates) — matches this app's existing "never
+        // log more than necessary" stance (see backend/src/logger.ts).
+        logger.notice("discover request resolved, isBackgrounded=\(self.isBackgrounded, privacy: .public), outcome=\(outcome.debugKind, privacy: .public)")
         switch outcome {
         case .found(let discovery):
             state = .discovery(discovery)
@@ -253,11 +268,13 @@ final class WalkEngine {
             // exists for. "none"/"failure" while backgrounded stay silent,
             // same "no weak signal" principle as the rest of the app.
             if isBackgrounded {
+                logger.notice("scheduling background-found notification for \(discovery.id, privacy: .public)")
                 await notificationScheduler.scheduleDiscoveryNotification(
                     identifier: discovery.id,
                     title: "Notice: \(discovery.title)",
                     body: discovery.lookInstruction
                 )
+                logger.notice("notification scheduling call returned")
             }
         case .none(let message, let retryAfterMeters, let areaFact):
             state = .empty(message: message, retryAfterMeters: retryAfterMeters, areaFact: areaFact)

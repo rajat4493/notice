@@ -10,6 +10,20 @@ enum WalkState: Equatable, Sendable {
     case empty(message: String, retryAfterMeters: Int, areaFact: AreaFact?)
     case error(WalkError)
     case cooldown(secondsRemaining: Int)
+
+    /// Just the case name, for logging — never a discovery's contents.
+    var debugKind: String {
+        switch self {
+        case .idle: "idle"
+        case .requestingPermission: "requestingPermission"
+        case .locating: "locating"
+        case .searching: "searching"
+        case .discovery: "discovery"
+        case .empty: "empty"
+        case .error: "error"
+        case .cooldown: "cooldown"
+        }
+    }
 }
 
 /// Typed error states so the UI never has to guess at failure meaning.

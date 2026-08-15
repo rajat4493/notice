@@ -15,7 +15,7 @@ struct DiscoveryDetailSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: NoticeSpacing.lg) {
-                    ImagePlaceholderView(height: 180)
+                    ImagePlaceholderView(height: 180, category: discovery.category)
 
                     VStack(alignment: .leading, spacing: NoticeSpacing.xs) {
                         CategoryEyebrowRow(category: discovery.category, truthLabel: discovery.truthLabel)

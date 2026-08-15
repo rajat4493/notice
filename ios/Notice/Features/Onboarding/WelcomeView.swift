@@ -1,8 +1,11 @@
 import SwiftUI
 
 /// First screen on first launch — the app's strongest brand moment. Small
-/// wordmark + compass-star, an editorial serif headline, a fine line-art
-/// Gdańsk horizon with a figure looking outward, and a single "Begin" CTA.
+/// wordmark + compass-star, an editorial serif headline, generous
+/// whitespace, and a single "Begin" CTA. Deliberately restrained in the
+/// minimalist pass (see `docs/PRESENTATION_SYSTEM.md`) — dropped the
+/// illustrated skyline+figure in favor of quiet negative space, matching
+/// the "fewer simultaneous decorative elements" principle that pass set.
 struct WelcomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -17,29 +20,23 @@ struct WelcomeView: View {
     }
 
     var body: some View {
-        VStack(spacing: NoticeSpacing.lg) {
+        VStack(spacing: NoticeSpacing.xl) {
             Spacer()
 
-            HStack(spacing: NoticeSpacing.xs) {
+            CompassStarMark(size: 32, color: .highlight, animated: !reduceMotion)
+
+            VStack(spacing: NoticeSpacing.sm) {
                 Text("NOTICE")
                     .eyebrowStyle()
                     .foregroundStyle(Color.inkSecondary)
-                CompassStarMark(size: 14, color: .highlight, animated: !reduceMotion)
-            }
 
-            Text("The world around you has something to say.")
-                .font(NoticeFont.editorialTitle())
-                .foregroundStyle(Color.inkPrimary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, NoticeSpacing.pageHorizontal)
-
-            ZStack(alignment: .top) {
-                GdanskHorizonView(height: NoticeSpacing.illustrationHeightLarge, lineColor: .inkSecondary, lineOpacity: 0.45)
-                LookingFigureView(size: 40)
-                    .offset(y: -8)
+                Text("The world around you has something to say.")
+                    .font(NoticeFont.editorialTitle())
+                    .foregroundStyle(Color.inkPrimary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, NoticeSpacing.pageHorizontal)
             }
-            .padding(.top, NoticeSpacing.sm)
 
             Spacer()
             Spacer()

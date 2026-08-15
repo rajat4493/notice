@@ -270,3 +270,38 @@ Fixed with:
 - `WalkView` reads `\.scenePhase` and forwards background/foreground transitions to the engine.
 
 5 new tests in `WalkEngineTests.swift` covering: background task begins only while actively searching, found-while-backgrounded schedules a notification and ends the task, found-while-foregrounded schedules nothing, returning to foreground ends a still-pending task. Full iOS suite: 66 unit + 8 UI tests, 0 failures — no regressions, and this pass deliberately touched no image heights or color-scheme logic (the two things implicated in the previous session's UI test regression).
+
+---
+
+## Background-notification bug fixes from real-device testing (2026-08-15)
+
+Real-device testing surfaced two genuine bugs in the finish-in-background feature above, both visible in Xcode's console:
+
+1. **`Background task still not ended after expiration handlers were called`** — the expiration handler ended the task via `Task { @MainActor in ... }`, an extra scheduling hop that on a real device sometimes didn't run before iOS's own watchdog fired (a real termination risk, not just a log message). Fixed with `MainActor.assumeIsolated` for a synchronous, immediate end, since UIKit already invokes the handler on the main thread.
+2. **The extension covered both `.locating` and `.searching`.** `.locating` waits on a GPS fix from a regular (non-background-mode) `CLLocationManager`, which iOS pauses almost immediately once genuinely backgrounded (no background-location entitlement is requested, by design). Extending for it just burned the ~30s budget waiting for a fix that likely never arrives — explaining why the task hit its expiration (~26s elapsed) and no notification ever fired despite the app "working" once reopened. Narrowed to `.searching` only.
+
+Also added structured logging (`os.Logger`) at every step of the scene-phase/background-task/notification path, and fixed the real notification scheduler silently swallowing errors from `UNUserNotificationCenter.add(_:)` via `try?` — it now checks and logs the actual `authorizationStatus` before scheduling and surfaces any thrown error, so a future failure is diagnosable from the console instead of silent. `WalkEngineTests` updated for the `.searching`-specific trigger (needs a small artificial delay to have a real window to observe `.searching` before the mock resolves). Full iOS suite: 67 unit + 8 UI tests, 0 failures.
+
+Root cause of "no notification at all despite it being enabled" was not fully isolated on this pass — permission was confirmed granted on the device, so the logging above is what the next real-device test needs to pinpoint whether it's the ~30s budget (plausible if the Render backend was cold) or something else.
+
+---
+
+## Minimalist visual redesign: Home + Discovery card (2026-08-15)
+
+Strong negative feedback prompted this pass: the app's default (non-cinematic) look — Home, everyday discovery cards, i.e. what's seen essentially every session — read as "ugly"/"the worst possible UI/UX" despite five detailed reference mood boards having been shared earlier. Root cause, acknowledged directly: the presentation-system work (see above) treated "editorial/calm" as "leave the pre-existing screens exactly as they were" and only invested real design effort in the cinematic night variant, which is rarely seen — the screens that actually matter every day never got redesigned toward the boards at all.
+
+User confirmed direction: anchor the default look on the boards' minimal/calm reference set (thin line icons, soft abstract shapes, quiet restraint) — "make it minimalistic if needed but keep it classy and beautiful."
+
+**Process change from the presentation-system pass**: that pass shipped without ever visually verifying the result — coded blind, user was the first to see it. This pass built to Simulator and captured real screenshots via a temporary XCUITest tour (`XCTAttachment(screenshot:)`, exported via `xcresulttool export attachments`, viewed directly) at every screen before calling it done. This caught a real process lesson worth recording: the first capture attempt showed blank screens for `DiscoveryCardView` because the screenshot landed mid-fade-in (the card's `.onAppear` opacity animation) — fixed by asserting on the wait result (the first draft of the throwaway test discarded it) and adding a brief settle delay before screenshotting a freshly-appeared animated view. Once fixed, the real screenshots confirmed a clean, quiet result before showing the user anything.
+
+Changes:
+- `ImagePlaceholderView` — replaced the accent-tinted box + illustrated skyline/star with a single thin-line SF Symbol (the discovery's own category glyph) on a bordered neutral surface, no colored fill. Gained an optional `category` param, threaded through from `DiscoveryCardView`/`DiscoveryDetailSheet`.
+- `canvas`/`divider` color tokens — lightened/softened (canvas less amber-saturated, divider hairline alpha reduced ~45%) for a quieter paper-like background.
+- `Buttons.swift` — `SecondaryButtonStyle`'s border/text opacity reduced so the primary action stays unambiguous; `PortalButtonStyle` (Home's "Start Noticing") lost its amber inner-stroke ring and had its glow shadow substantially softened (radius up, opacity way down) — quieter confidence instead of a strong glow.
+- `WelcomeView` — dropped the illustrated skyline+figure entirely in favor of a single centered compass-star mark and generous whitespace.
+- `HomeView` — replaced the illustrated skyline above the greeting with the same small compass-star mark.
+- `DiscoveryCardView` — loosened internal spacing (section gaps `sm`→`md`, extra breathing room before "Why it matters" and around the compass) for clearer grouping.
+
+Explicitly not touched: `PresentationStyle` resolution logic/cinematic style (already shipped and confirmed working — this was a visual pass on the calm/editorial baseline only), Settings, onboarding steps beyond Welcome, error/empty states, backend.
+
+Full suite: 67 unit + 8 UI tests, 0 regressions from the pre-existing baseline.

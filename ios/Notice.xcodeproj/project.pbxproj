@@ -108,7 +108,7 @@
 		1DF2F7FF97ACE1313FCF28E9 /* URLSessionDiscoveryAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = URLSessionDiscoveryAPIClient.swift; sourceTree = "<group>"; };
 		2336D5609B235D2DC4F1E6E6 /* Buttons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Buttons.swift; sourceTree = "<group>"; };
 		25ABD3145D8739A7BD5734C4 /* DirectionPhrasing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectionPhrasing.swift; sourceTree = "<group>"; };
-		29BA34DF1B7A21FA9F87F092 /* Notice.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Notice.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		29BA34DF1B7A21FA9F87F092 /* Notice.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Notice.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		301F3CD1B3A091D6D1653170 /* WalkFlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkFlowUITests.swift; sourceTree = "<group>"; };
 		3111709790A7ADCA3F63205D /* WalkView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkView.swift; sourceTree = "<group>"; };
 		3189BD80F680DA1D57AD1C03 /* MockDiscoveryAPIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDiscoveryAPIClient.swift; sourceTree = "<group>"; };

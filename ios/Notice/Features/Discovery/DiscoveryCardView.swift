@@ -37,7 +37,7 @@ struct DiscoveryCardView: View {
         let style = presentationStyle
         ScrollView {
             SurfaceCard {
-                VStack(alignment: .leading, spacing: NoticeSpacing.sm) {
+                VStack(alignment: .leading, spacing: NoticeSpacing.md) {
                     // 1. Category eyebrow (+ truth-label badge, never hidden)
                     CategoryEyebrowRow(category: discovery.category, truthLabel: discovery.truthLabel)
 
@@ -77,6 +77,7 @@ struct DiscoveryCardView: View {
                             .foregroundStyle(Color.inkPrimary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                    .padding(.top, NoticeSpacing.xxs)
 
                     // 6. Prominent circular compass/bearing indicator
                     HStack {
@@ -89,7 +90,7 @@ struct DiscoveryCardView: View {
                         .accessibilityLabel(distanceDirectionText)
                         Spacer()
                     }
-                    .padding(.vertical, NoticeSpacing.xs)
+                    .padding(.vertical, NoticeSpacing.sm)
 
                     // 7. Actions: quiet outlined "Tell me more" + filled "Show in Maps"
                     HStack(spacing: NoticeSpacing.sm) {
@@ -178,7 +179,7 @@ struct DiscoveryCardView: View {
         if style != .calm, let media = discovery.media {
             NoticeAsyncImage(url: media.url, height: Self.imageHeight)
         } else {
-            ImagePlaceholderView(height: Self.imageHeight)
+            ImagePlaceholderView(height: Self.imageHeight, category: discovery.category)
         }
     }
 

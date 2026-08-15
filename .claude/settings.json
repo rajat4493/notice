@@ -9,7 +9,8 @@
       "Bash(grep -E \"Executed [0-9]+ tests|TEST SUCCEEDED|TEST FAILED|error:|BackgroundDiscoveryMonitorTests\" /tmp/notice_bg_test.log)",
       "Read(//private/tmp/**)",
       "Bash(git commit -m ' *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(grep -E \"TEST SUCCEEDED|TEST FAILED\" /tmp/notice_diag_test.log | tail -5)"
     ]
   }
 }
