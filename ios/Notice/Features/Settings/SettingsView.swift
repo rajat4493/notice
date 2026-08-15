@@ -91,6 +91,19 @@ struct SettingsView: View {
                     }
                 }
                 .listRowBackground(Color.surface)
+
+                #if DEBUG
+                Section {
+                    Button("Send Test Notification") {
+                        environment.sendTestNotification()
+                    }
+                } header: {
+                    Text("Debug")
+                } footer: {
+                    Text("Bypasses location/search entirely — tests only whether notification delivery itself works. Requests notification permission the first time.")
+                }
+                .listRowBackground(Color.surface)
+                #endif
             }
             .scrollContentBackground(.hidden)
             .background(Color.canvas.ignoresSafeArea())

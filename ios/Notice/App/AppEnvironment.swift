@@ -12,6 +12,7 @@ final class AppEnvironment {
     let apiClient: DiscoveryAPIClient
     let walkEngine: WalkEngine
     let backgroundDiscoveryMonitor: BackgroundDiscoveryMonitor
+    private let notificationScheduler: NotificationScheduling
 
     private(set) var settings: UserSettingsRecord
 
@@ -26,6 +27,7 @@ final class AppEnvironment {
         self.persistenceStore = persistenceStore
         self.locationProvider = locationProvider
         self.apiClient = apiClient
+        self.notificationScheduler = notificationScheduler
         self.settings = persistenceStore.fetchOrCreateSettings()
         self.walkEngine = WalkEngine(
             locationProvider: locationProvider,
@@ -78,12 +80,18 @@ final class AppEnvironment {
     /// build can drive the full walk flow without touching internals.
     static func preview(
         behavior: MockDiscoveryAPIClient.Behavior = .cycleThroughAll,
-        autoSimulateLocation: Bool = false
+        autoSimulateLocation: Bool = false,
+        notificationScheduler: NotificationScheduling = MockNotificationScheduler()
     ) -> AppEnvironment {
         let store = PersistenceStore.inMemory()
         let locationProvider = MockLocationProvider(autoSimulateFromStart: autoSimulateLocation)
         let apiClient = MockDiscoveryAPIClient(behavior: behavior)
-        return AppEnvironment(persistenceStore: store, locationProvider: locationProvider, apiClient: apiClient)
+        return AppEnvironment(
+            persistenceStore: store,
+            locationProvider: locationProvider,
+            apiClient: apiClient,
+            notificationScheduler: notificationScheduler
+        )
     }
 
     func refreshSettings() {
@@ -120,5 +128,24 @@ final class AppEnvironment {
         backgroundDiscoveryMonitor.stop()
         persistenceStore.updateSettings { $0.backgroundNoticingEnabled = false }
         refreshSettings()
+    }
+
+    /// Debug-only: exercises the exact notification pipeline
+    /// (`NotificationScheduling`) that `WalkEngine`/`BackgroundDiscoveryMonitor`
+    /// use, with no location/search/backend involved — isolates "is
+    /// notification delivery itself working" from "was anything actually
+    /// found nearby." Requests authorization if needed (shows the system
+    /// prompt the first time), then schedules an immediate local
+    /// notification. See `SettingsView`'s DEBUG-only section.
+    func sendTestNotification() {
+        Task {
+            let granted = await notificationScheduler.requestAuthorization()
+            guard granted else { return }
+            await notificationScheduler.scheduleDiscoveryNotification(
+                identifier: "debug-test-notification-\(UUID().uuidString)",
+                title: "Notice: Test notification",
+                body: "If you can see this, notification delivery is working correctly."
+            )
+        }
     }
 }
