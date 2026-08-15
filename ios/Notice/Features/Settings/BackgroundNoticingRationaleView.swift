@@ -1,13 +1,19 @@
 import SwiftUI
 
-/// Shown when the user turns on Background Noticing in Settings — a
-/// distinct, explicit upgrade from "location only while actively walking"
-/// to "Always," so the tradeoff is stated plainly before the system
-/// permission prompts appear rather than silently expanding what the app's
-/// core onboarding already promised.
+/// A distinct, explicit upgrade from "location only while actively
+/// walking" to "Always," so the tradeoff is stated plainly before the
+/// system permission prompts appear rather than silently expanding what
+/// the app's other promises cover. Reused in two places: as a primary
+/// step in first-launch onboarding (this is the app's actual primary
+/// value — being nudged automatically, not just checked on demand — so it
+/// belongs in the main flow, not hidden in Settings; see
+/// `docs/PRESENTATION_SYSTEM.md`-adjacent product notes) and as a sheet
+/// from Settings if turned on later. `onContinue` fires whether the user
+/// enables it or taps "Not Now" — the caller decides what "continue"
+/// means (advance to the next onboarding step, or dismiss a sheet).
 struct BackgroundNoticingRationaleView: View {
     @Environment(AppEnvironment.self) private var environment
-    @Environment(\.dismiss) private var dismiss
+    let onContinue: () -> Void
     @State private var isRequesting = false
 
     var body: some View {
@@ -52,7 +58,7 @@ struct BackgroundNoticingRationaleView: View {
             .padding(.horizontal, NoticeSpacing.pageHorizontal)
             .accessibilityHint("Requests Always location and notification permission")
 
-            Button("Not Now") { dismiss() }
+            Button("Not Now") { onContinue() }
                 .buttonStyle(.noticeQuiet)
                 .disabled(isRequesting)
         }
@@ -66,7 +72,7 @@ struct BackgroundNoticingRationaleView: View {
         isRequesting = true
         await environment.enableBackgroundNoticing()
         isRequesting = false
-        dismiss()
+        onContinue()
     }
 
     private func rationaleLine(_ text: String) -> some View {
@@ -84,6 +90,6 @@ struct BackgroundNoticingRationaleView: View {
 }
 
 #Preview {
-    BackgroundNoticingRationaleView()
+    BackgroundNoticingRationaleView(onContinue: {})
         .environment(AppEnvironment.preview())
 }

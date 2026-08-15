@@ -17,12 +17,17 @@ final class WalkFlowUITests: XCTestCase {
         return app
     }
 
-    /// Walks through Welcome -> Interests -> Location rationale -> Home,
-    /// then taps "Start Noticing".
+    /// Walks through Welcome -> Interests -> Location rationale ->
+    /// Background Noticing rationale -> Home, then taps "Start Noticing".
+    /// Taps "Not Now" on the Background Noticing step rather than "Turn
+    /// On" — granting Always-location/notification permission would
+    /// trigger a real system alert XCUITest can't reliably drive, and
+    /// these tests only need to reach Home deterministically.
     private func completeOnboardingAndStartWalk(_ app: XCUIApplication) {
         app.buttons["Begin"].waitForExistenceAndTap()
         app.buttons["Continue"].waitForExistenceAndTap() // interests -> location rationale
-        app.buttons["Continue"].waitForExistenceAndTap() // location rationale -> Home
+        app.buttons["Continue"].waitForExistenceAndTap() // location rationale -> background noticing
+        app.buttons["Not Now"].waitForExistenceAndTap() // background noticing -> Home
 
         let startButton = app.buttons["Start Noticing"]
         XCTAssertTrue(startButton.waitForExistence(timeout: 5))

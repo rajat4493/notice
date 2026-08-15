@@ -67,8 +67,13 @@ private struct DeepLinkedDiscoveryView: View {
 struct FirstLaunchFlow: View {
     @Environment(AppEnvironment.self) private var environment
 
+    // `backgroundNoticing` is deliberately part of the primary flow, not
+    // hidden in Settings: being nudged automatically as you walk — not
+    // just checked on demand — is the app's actual core value. Still
+    // skippable ("Not Now"), since Apple requires the Always-location/
+    // notification permissions this requests to stay genuinely optional.
     private enum Step: Int, CaseIterable {
-        case welcome, interests, locationRationale
+        case welcome, interests, locationRationale, backgroundNoticing
     }
 
     @State private var step: Step = .welcome
@@ -85,6 +90,10 @@ struct FirstLaunchFlow: View {
             }
         case .locationRationale:
             LocationRationaleView {
+                step = .backgroundNoticing
+            }
+        case .backgroundNoticing:
+            BackgroundNoticingRationaleView {
                 environment.completeOnboarding()
             }
         }

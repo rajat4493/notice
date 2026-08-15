@@ -105,7 +105,7 @@ struct SettingsView: View {
                 selectedInterests = environment.selectedInterests
             }
             .sheet(isPresented: $showingBackgroundNoticingRationale) {
-                BackgroundNoticingRationaleView()
+                BackgroundNoticingRationaleView(onContinue: { showingBackgroundNoticingRationale = false })
                     .presentationBackground(Color.canvas)
             }
         }

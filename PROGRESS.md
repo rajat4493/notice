@@ -305,3 +305,19 @@ Changes:
 Explicitly not touched: `PresentationStyle` resolution logic/cinematic style (already shipped and confirmed working — this was a visual pass on the calm/editorial baseline only), Settings, onboarding steps beyond Welcome, error/empty states, backend.
 
 Full suite: 67 unit + 8 UI tests, 0 regressions from the pre-existing baseline.
+
+---
+
+## Background Noticing moved into primary onboarding (2026-08-15)
+
+User feedback, direct and unambiguous: "The whole objective of the app is that I am at certain location and it should nudge me, not that it should wait for me to reach out... otherwise I would use google lens or chatgpt images." The always-on background nudge was built (see the two entries above) but shipped as an opt-in toggle buried in Settings — low discoverability for what the user considers the app's actual core value, with the on-demand "open app, tap Start Noticing" flow as the *de facto* primary path by default.
+
+Fixed by making it a real step in first-launch onboarding, not just a Settings toggle:
+- `BackgroundNoticingRationaleView` refactored to take an `onContinue: () -> Void` closure instead of relying on `@Environment(\.dismiss)`, so the same view works both inline as an onboarding step (advance to next step) and as a Settings sheet (dismiss) — no duplicated UI.
+- `RootView.FirstLaunchFlow` gained a `.backgroundNoticing` step between location rationale and `completeOnboarding()`. Still skippable via "Not Now" — Apple requires the underlying Always-location/notification permissions to stay genuinely optional, so this changes prominence, not coercion.
+- `WalkFlowUITests.completeOnboardingAndStartWalk` updated for the new step (taps "Not Now" to reach Home deterministically in tests, rather than triggering a real system permission alert XCUITest can't drive).
+- Verified via a temporary XCUITest screenshot capture (same technique as the redesign pass above) that the new step renders correctly before considering this done.
+
+**Existing installs won't see this** — `RootView` only shows `FirstLaunchFlow` when `hasCompletedOnboarding` is false, which is already true on any device that's been through onboarding before. The user was already instructed to fully delete and reinstall the app (not just rebuild) to test the real location-nudge scenario — that also happens to be necessary to see this new onboarding step, and resets iOS's own permission-grant memory for the app, ruling out any stale grant/denial from earlier ad-hoc testing.
+
+Full suite: 67 unit + 8 UI tests, 0 regressions.
